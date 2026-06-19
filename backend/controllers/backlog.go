@@ -67,6 +67,7 @@ func GetBacklogs(db *sql.DB) gin.HandlerFunc {
 func CreateBacklog(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var input models.Backlog
+
 		if err := c.ShouldBindJSON(&input); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
@@ -74,7 +75,36 @@ func CreateBacklog(db *sql.DB) gin.HandlerFunc {
 
 		role := c.Query("role")
 		username := c.Query("username")
-		backlogCode := fmt.Sprintf("BLG-%d", time.Now().UnixNano()%100000)
+
+		var lastCode string
+
+		err := db.QueryRow(`
+			SELECT COALESCE(id, '')
+			FROM backlogs
+			WHERE id ~ '^BLG-[0-9]+$'
+			ORDER BY CAST(REPLACE(id, 'BLG-', '') AS INTEGER) DESC
+			LIMIT 1
+		`).Scan(&lastCode)
+
+		if err != nil && err != sql.ErrNoRows {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": err.Error(),
+			})
+			return
+		}
+
+		nextNumber := 1
+
+		if lastCode != "" {
+			var currentNumber int
+
+			_, err = fmt.Sscanf(lastCode, "BLG-%d", &currentNumber)
+			if err == nil {
+				nextNumber = currentNumber + 1
+			}
+		}
+
+		backlogCode := fmt.Sprintf("BLG-%05d", nextNumber)
 
 		if role == "programmer" {
 			input.Pic = username
@@ -82,20 +112,62 @@ func CreateBacklog(db *sql.DB) gin.HandlerFunc {
 			input.Visibility = username
 		}
 
-		// Query INSERT mencakup project dan module
-		query := `INSERT INTO backlogs (id, task_name, pic, customer, project, module, start_date, end_date, status, 
-		          complexity, difficulty, priority, request_by, is_event, visibility, created_at) 
-		          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`
+		query := `
+			INSERT INTO backlogs (
+				id,
+				task_name,
+				pic,
+				customer,
+				project,
+				module,
+				start_date,
+				end_date,
+				status,
+				complexity,
+				difficulty,
+				priority,
+				request_by,
+				is_event,
+				visibility,
+				created_at
+			)
+			VALUES (
+				$1,$2,$3,$4,$5,$6,$7,$8,
+				$9,$10,$11,$12,$13,$14,$15,$16
+			)
+		`
 
-		_, err := db.Exec(query, backlogCode, input.TaskName, input.Pic, input.Customer, input.Project, input.Module,
-			input.StartDate, input.EndDate, "Open", input.Complexity, input.Difficulty, input.Priority, input.RequestBy, input.IsEvent, input.Visibility, time.Now())
+		_, err = db.Exec(
+			query,
+			backlogCode,
+			input.TaskName,
+			input.Pic,
+			input.Customer,
+			input.Project,
+			input.Module,
+			input.StartDate,
+			input.EndDate,
+			"Open",
+			input.Complexity,
+			input.Difficulty,
+			input.Priority,
+			input.RequestBy,
+			input.IsEvent,
+			input.Visibility,
+			time.Now(),
+		)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": err.Error(),
+			})
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{"message": "Data berhasil ditambahkan!", "Backlog Code": backlogCode})
+		c.JSON(http.StatusOK, gin.H{
+			"message":      "Data berhasil ditambahkan!",
+			"backlog_code": backlogCode,
+		})
 	}
 }
 
