@@ -1148,32 +1148,6 @@ const DashboardHome = () => {
               )}
             </tbody>
           </table>
-          <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
-            <span className="text-xs font-semibold text-slate-500">
-              Rows
-            </span>
-                        
-            <select
-              value={rowsPerPage}
-              onChange={(e) => {
-                const value =
-                  e.target.value === "all"
-                    ? "all"
-                    : Number(e.target.value);
-              
-                setRowsPerPage(value);
-                setCurrentPage(1);
-              }}
-              className="bg-transparent text-xs font-bold border-0 focus:outline-none"
-            >
-              <option value={5}>5</option>
-              <option value={10}>10</option>
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-              <option value="all">All</option>
-            </select>
-          </div>
         </div>
       </div>
 
