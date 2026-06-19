@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+/* Mengatur dasar tema terang (Light Mode) sesuai arahan dosen */
+@layer base {
+  body {
+    background-color: #f8fafc; /* Warna dasar slate-50 (putih abu-abu lembut) */
+    color: #0f172a;            /* Warna teks slate-900 (gelap profesional) */
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
