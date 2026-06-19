@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import Select from "react-select";
 
 const DashboardHome = () => {
   // Ambil data autentikasi dari localStorage (pastikan key-nya sesuai saat login)
@@ -57,6 +58,8 @@ const DashboardHome = () => {
   const [filterEndDate, setFilterEndDate] = useState(sundayOfThisWeek.toISOString().slice(0, 10));
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [rowsPerPage, setRowsPerPage] = useState(5);
+  const [currentPage, setCurrentPage] = useState(1);
   const [filterComplexity, setFilterComplexity] = useState("All");
   const [filterDifficulty, setFilterDifficulty] = useState("All");
   const [filterPriority, setFilterPriority] = useState("All");
@@ -238,9 +241,16 @@ const DashboardHome = () => {
         .toLowerCase()
         .includes(searchQuery.toLowerCase());
   
+    const matchDateRange =
+      (!filterStartDate || item.endDate >= filterStartDate) &&
+      (!filterEndDate || item.startDate <= filterEndDate);
+    
+    const matchOpenBacklog =
+        !item.isEvent &&
+        ["Open", "Postpone"].includes(item.status);
+    
     const matchDate =
-        (!filterStartDate || item.endDate >= filterStartDate) &&
-        (!filterEndDate || item.startDate <= filterEndDate);
+        matchDateRange || matchOpenBacklog;
   
     const matchComplexity =
       filterComplexity === "All" ||
@@ -272,6 +282,20 @@ const DashboardHome = () => {
       matchType
     );
   });
+
+  const totalPages = Math.ceil(
+    filteredBacklogs.length / rowsPerPage
+  );
+  
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  
+  const paginatedBacklogs =
+    rowsPerPage === "all"
+      ? filteredBacklogs
+      : filteredBacklogs.slice(
+          startIndex,
+          startIndex + rowsPerPage
+        );
 
   const stats = {
     total: filteredBacklogs.filter(b => !b.isEvent).length, 
@@ -886,9 +910,51 @@ const DashboardHome = () => {
 
       {/* ================= BACKLOG LIST TABLE ================= */}
       <div className="bg-white/90 border border-slate-200/60 rounded-2xl shadow-sm overflow-hidden backdrop-blur-sm">
-        <div className="px-6 py-4 border-b border-slate-100 bg-white/50 flex justify-between items-center">
+        {/* <div className="px-6 py-4 border-b border-slate-100 bg-white/50 flex justify-between items-center">
           <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Backlog & Event Database Table</h3>
           <span className="text-xs bg-slate-100 px-3 py-1 rounded-full text-slate-600 font-bold">Total Terfilter: {filteredBacklogs.length} Item</span>
+        </div> */}
+        <div className="px-6 py-4 border-b border-slate-100 bg-white/50 flex justify-between items-center">
+          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+            Backlog & Event Database Table
+          </h3>
+
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-semibold text-slate-500">
+                Show
+              </label>
+
+              <select
+                value={rowsPerPage}
+                onChange={(e) => {
+                  const value =
+                    e.target.value === "all"
+                      ? "all"
+                      : Number(e.target.value);
+                
+                  setRowsPerPage(value);
+                  setCurrentPage(1);
+                }}
+                className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold focus:outline-none"
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+                <option value="all">All</option>
+              </select>
+
+              <span className="text-xs text-slate-500">
+                entries
+              </span>
+            </div>
+
+            <div className="px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100">
+              {filteredBacklogs.length} Items
+            </div>
+          </div>
         </div>
         
         <div className="overflow-x-auto w-full">
@@ -914,7 +980,8 @@ const DashboardHome = () => {
                   </td>
                 </tr>
               ) : (
-                filteredBacklogs.map((row, index) => {
+                // filteredBacklogs.map((row, index) => {
+                  paginatedBacklogs.map((row, index) => {
                   const canManage =
                     userRole === "superior" ||
                     row.pic?.toLowerCase() === userUsername?.toLowerCase();
@@ -927,7 +994,10 @@ const DashboardHome = () => {
                       className="hover:bg-slate-50/60 transition-colors"
                     >
                       <td className="p-4 text-center font-bold text-slate-700">
-                        {index + 1}
+                        {/* {index + 1} */}
+                        {rowsPerPage === "all"
+                          ? index + 1
+                          : startIndex + index + 1}
                       </td>
                   
                       <td className="p-4">
@@ -1078,6 +1148,32 @@ const DashboardHome = () => {
               )}
             </tbody>
           </table>
+          <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+            <span className="text-xs font-semibold text-slate-500">
+              Rows
+            </span>
+                        
+            <select
+              value={rowsPerPage}
+              onChange={(e) => {
+                const value =
+                  e.target.value === "all"
+                    ? "all"
+                    : Number(e.target.value);
+              
+                setRowsPerPage(value);
+                setCurrentPage(1);
+              }}
+              className="bg-transparent text-xs font-bold border-0 focus:outline-none"
+            >
+              <option value={5}>5</option>
+              <option value={10}>10</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+              <option value="all">All</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -1148,14 +1244,40 @@ const DashboardHome = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 border-t border-slate-100 pt-5">
                   <div>
                     <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Customer / Target</label>
-                    <select
-                      name="customer"
-                      value={selectedCustomerId}
-                      onChange={(e) => {
-                        const customerId = e.target.value;
-                        setSelectedCustomerId(customerId);
+                    <Select
+                      placeholder="Cari Customer..."
+                      isSearchable
+                      menuPortalTarget={document.body}
+                      menuPosition="fixed"
+                      styles={{
+                        menuPortal: (base) => ({
+                          ...base,
+                          zIndex: 9999
+                        })
+                      }}
+                      options={customersDB.map(c => ({
+                        value: c.id,
+                        label: c.company_alias
+                      }))}
+                      value={
+                        selectedCustomerId
+                          ? {
+                              value: Number(selectedCustomerId),
+                              label:
+                                customersDB.find(
+                                  c => c.id === Number(selectedCustomerId)
+                                )?.company_alias || ""
+                            }
+                          : null
+                      }
+                      onChange={(selected) => {
+                        setSelectedCustomerId(selected?.value || "");
                         setSelectedProjectId("");
-                        const selectedCustomer = customersDB.find(c => c.id === Number(customerId));
+                      
+                        const selectedCustomer = customersDB.find(
+                          c => c.id === selected?.value
+                        );
+                        
                         setFormData({
                           ...formData,
                           customer: selectedCustomer?.company_alias || "",
@@ -1163,71 +1285,74 @@ const DashboardHome = () => {
                           module: ""
                         });
                       }}
-                      className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none"
-                    >
-                      <option value="">Pilih Customer...</option>
-                      {customersDB.map((cust) => (
-                        <option key={cust.id} value={cust.id}>
-                          {cust.company_alias}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Project</label>
-                    <select
-                      name="project"
-                      value={selectedProjectId}
-                      onChange={(e) => {
-                        const projectId = e.target.value;
-                        setSelectedProjectId(projectId);
-                        const selectedProject = projectsDB.find(p => p.id === Number(projectId));
+                    <Select
+                      placeholder="Cari Project..."
+                      isSearchable
+                      isDisabled={!selectedCustomerId}
+                      options={filteredProjects.map(project => ({
+                        value: project.id,
+                        label: project.project_alias
+                      }))}
+                      value={
+                        filteredProjects.find(
+                          p => p.id === Number(selectedProjectId)
+                        )
+                          ? {
+                              value: Number(selectedProjectId),
+                              label: filteredProjects.find(
+                                p => p.id === Number(selectedProjectId)
+                              ).project_alias
+                            }
+                          : null
+                      }
+                      onChange={(selected) => {
+                        setSelectedProjectId(selected?.value || "");
+                      
+                        const selectedProject = projectsDB.find(
+                          p => p.id === selected?.value
+                        );
+                        
                         setFormData({
                           ...formData,
                           project: selectedProject?.project_alias || "",
                           module: ""
                         });
                       }}
-                      disabled={!selectedCustomerId}
-                      className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none disabled:bg-slate-100"
-                    >
-                      <option value="">Pilih Project...</option>
-                      {filteredProjects.map((proj) => (
-                        <option key={proj.id} value={proj.id}>
-                          {proj.project_alias}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Module</label>
-                    <select
-                      name="module"
-                      value={formData.module}
-                      onChange={(e) => setFormData({ ...formData, module: e.target.value })}
-                      disabled={!selectedProjectId}
-                      className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none disabled:bg-slate-100"
-                    >
-                      <option value="">Pilih Module...</option>
-                      {filteredModules.map((mod) => {
-                        // Membuat indentasi visual menggunakan Non-Breaking Space berdasarkan level kedalaman
-                        const indentation = "\u00A0\u00A0\u00A0\u00A0".repeat(mod.level);
-
-                        // Sesuai request sebelumnya: Jika dia folder, maka tidak bisa dipilih (disabled)
-                        const isFolder = mod.module_folder === "folder";
-                      
-                        return (
-                          <option 
-                            key={mod.id} 
-                            value={mod.module_name}
-                            disabled={isFolder} // Folder tidak bisa diklik, hanya sebagai pembatas visual
-                            className={isFolder ? "font-bold text-slate-400" : "text-slate-800"}
-                          >
-                            {indentation}{mod.module_name}
-                          </option>
-                        );
-                      })}
-                    </select>
+                    <Select
+                      placeholder="Cari Module..."
+                      isSearchable
+                      isDisabled={!selectedProjectId}
+                      options={filteredModules.map(mod => ({
+                        value: mod.module_name,
+                        label:
+                          mod.module_folder === "folder"
+                            ? `📁 ${mod.module_name}`
+                            : `${"    ".repeat(mod.level)}↳ ${mod.module_name}`,
+                        isDisabled: mod.module_folder === "folder"
+                        }))}
+                      value={
+                        formData.module
+                          ? {
+                              value: formData.module,
+                              label: formData.module
+                            }
+                          : null
+                      }
+                      onChange={(selected) =>
+                        setFormData({
+                          ...formData,
+                          module: selected?.value || ""
+                        })
+                      }
+                    />
                   </div>
                 </div>
               )}
