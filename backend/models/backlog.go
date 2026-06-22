@@ -20,6 +20,7 @@ type Backlog struct {
 	IsEvent          bool       `json:"isEvent"`
 	Visibility       string     `json:"visibility"`
 	CreatedAt        time.Time  `json:"createdAt"`
+	Purpose          string     `json:"purpose"`
 }
 
 type NationalEvent struct {

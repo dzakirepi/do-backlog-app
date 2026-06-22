@@ -64,6 +64,7 @@ const DashboardHome = () => {
   const [filterDifficulty, setFilterDifficulty] = useState("All");
   const [filterPriority, setFilterPriority] = useState("All");
   const [filterType, setFilterType] = useState("All");
+  const [filterPurpose, setFilterPurpose] = useState("All");
 
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [selectedProjectId, setSelectedProjectId] = useState("");
@@ -146,7 +147,7 @@ const DashboardHome = () => {
       difficulty: "Low",
       priority: "Low",
       requestBy: "Myself",
-      purpose: "Meeting",
+      purpose: "",
       isEvent: true, // FIX
       visibility: "all"
     });
@@ -169,7 +170,7 @@ const DashboardHome = () => {
     difficulty: "Low",
     priority: "Low",
     requestBy: "Myself",
-    purpose: "Meeting",
+    purpose: "",
     isEvent: false,
     visibility: "all"
   });
@@ -263,6 +264,10 @@ const DashboardHome = () => {
     const matchPriority =
       filterPriority === "All" ||
       item.priority === filterPriority;
+
+      const matchPurpose =
+      filterPurpose === "All" ||
+      item.purpose === filterPurpose;
   
     const matchType =
       filterType === "All"
@@ -279,7 +284,8 @@ const DashboardHome = () => {
       matchComplexity &&
       matchDifficulty &&
       matchPriority &&
-      matchType
+      matchPurpose &&
+      matchType 
     );
   });
 
@@ -442,7 +448,8 @@ const DashboardHome = () => {
       // requestBy: item.requestBy,
       requestBy: item.requestBy || item.request_by || "Myself",
       isEvent: item.isEvent,
-      visibility: item.visibility
+      visibility: item.visibility,
+      purpose: item.purpose
     });
 
     // Bagian pencarian ID Customer dan Project untuk dropdown otomatis tetap di bawahnya:
@@ -620,13 +627,36 @@ const DashboardHome = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4 pt-4 border-t border-slate-100">
           <div>
             <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Data Type</label>
             <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-4 py-2.5 font-semibold focus:outline-none">
               <option value="All">All Data (Task & Event)</option>
               <option value="Backlog">Only Backlog Tasks</option>
               <option value="Event">Only Calendar Events</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+              Purpose
+            </label>
+                        
+            <select value={filterPurpose} onChange={(e) => setFilterPurpose(e.target.value)} className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-4 py-2.5 font-semibold focus:outline-none">
+              <option value="All">All Purpose</option>
+              <option value="holiday">Holiday</option>
+              <option value="wfh">WFH</option>
+              <option value="meeting">Meeting</option>
+              <option value="visit">Visit</option>
+              <option value="development">Development</option>
+              <option value="deployment">Deployment</option>
+              <option value="bugs">Bug Fix</option>
+              <option value="enhancement">Enhancement</option>
+              <option value="support">Support</option>
+              <option value="maintenance">Maintenance</option>
+              <option value="research">Research</option>
+              <option value="request">Request</option>
+              <option value="data">Data</option>
+              <option value="document">Document</option>      
             </select>
           </div>
           <div>
@@ -1167,29 +1197,58 @@ const DashboardHome = () => {
             </div>
             
             <form onSubmit={handleSaveBacklog} className="space-y-5">
-              <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nama Kegiatan / Tugas</label>
-                <input type="text" name="taskName" required value={formData.taskName} onChange={handleInputChange} placeholder="e.g., Implementasi Perhitungan Metode SAW" className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-4 py-2.5 font-semibold focus:outline-none" />
-                {modalType === "event" && (
-                  <div>
-                    <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                      Purpose
-                    </label>
+            <div>
+              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                Nama Kegiatan / Tugas
+              </label>
 
-                    <select
-                      name="purpose"
-                      value={formData.purpose}
-                      onChange={handleInputChange}
-                      className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none"
-                    >
-                      <option value="Libur">Libur</option>
-                      <option value="WFH">WFH</option>
-                      <option value="Meeting">Meeting</option>
-                      <option value="Visit">Visit</option>
-                    </select>
-                  </div>
+              <input
+                type="text"
+                name="taskName"
+                required
+                value={formData.taskName}
+                onChange={handleInputChange}
+                placeholder="e.g., Implementasi Perhitungan Metode SAW"
+                className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-4 py-2.5 font-semibold focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                Purpose
+              </label>
+
+              <select
+                name="purpose"
+                value={formData.purpose}
+                onChange={handleInputChange}
+                className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl px-3 py-2.5 font-semibold focus:outline-none"
+              >
+                <option value="">Select Purpose</option>
+
+                {modalType === "event" ? (
+                  <>
+                    <option value="holiday">Holiday</option>
+                    <option value="wfh">WFH</option>
+                    <option value="meeting">Meeting</option>
+                    <option value="visit">Visit</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="development">Development</option>
+                    <option value="deployment">Deployment</option>
+                    <option value="bugs">Bug Fix</option>
+                    <option value="enhancement">Enhancement</option>
+                    <option value="support">Support</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="research">Research</option>
+                    <option value="request">Request</option>
+                    <option value="data">Data</option>
+                    <option value="document">Document</option>
+                  </>
                 )}
-              </div>
+              </select>
+            </div>
               
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 <div>

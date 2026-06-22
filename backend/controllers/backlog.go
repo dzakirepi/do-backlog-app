@@ -21,7 +21,7 @@ func GetBacklogs(db *sql.DB) gin.HandlerFunc {
 		var err error
 
 		// Ditambahkan project dan module ke dalam query SELECT
-		query := `SELECT id, task_name, pic, customer, project, module, start_date, end_date, status, 
+		query := `SELECT id, task_name, purpose, pic, customer, project, module, start_date, end_date, status, 
 		          complexity, difficulty, priority, request_by, is_event, visibility, created_at FROM backlogs`
 
 		if role == "superior" {
@@ -43,7 +43,7 @@ func GetBacklogs(db *sql.DB) gin.HandlerFunc {
 			var startDate, endDate time.Time
 
 			// Scan data termasuk project dan module
-			err := rows.Scan(&b.BacklogCode, &b.TaskName, &b.Pic, &b.Customer, &b.Project, &b.Module, &startDate, &endDate,
+			err := rows.Scan(&b.BacklogCode, &b.TaskName, &b.Purpose, &b.Pic, &b.Customer, &b.Project, &b.Module, &startDate, &endDate,
 				&b.Status, &b.Complexity, &b.Difficulty, &b.Priority, &b.RequestBy, &b.IsEvent, &b.Visibility, &b.CreatedAt)
 
 			if err != nil {
@@ -129,11 +129,12 @@ func CreateBacklog(db *sql.DB) gin.HandlerFunc {
 				request_by,
 				is_event,
 				visibility,
+				purpose,
 				created_at
 			)
 			VALUES (
 				$1,$2,$3,$4,$5,$6,$7,$8,
-				$9,$10,$11,$12,$13,$14,$15,$16
+				$9,$10,$11,$12,$13,$14,$15,$16,$17
 			)
 		`
 
@@ -154,6 +155,7 @@ func CreateBacklog(db *sql.DB) gin.HandlerFunc {
 			input.RequestBy,
 			input.IsEvent,
 			input.Visibility,
+			input.Purpose,
 			time.Now(),
 		)
 
@@ -184,10 +186,10 @@ func UpdateBacklog(db *sql.DB) gin.HandlerFunc {
 		// Query UPDATE mencakup project, module, dan end_date
 		query := `UPDATE backlogs SET task_name = $1, customer = $2, project = $3, module = $4, 
 		          start_date = $5, end_date = $6, complexity = $7, difficulty = $8, priority = $9, 
-		          is_event = $10, request_by = $11, visibility = $12 WHERE id = $13`
+		          is_event = $10, request_by = $11, visibility = $12, purpose = $13 WHERE id = $14`
 
 		_, err := db.Exec(query, input.TaskName, input.Customer, input.Project, input.Module,
-			input.StartDate, input.EndDate, input.Complexity, input.Difficulty, input.Priority, input.IsEvent, input.RequestBy, input.Visibility, id)
+			input.StartDate, input.EndDate, input.Complexity, input.Difficulty, input.Priority, input.IsEvent, input.RequestBy, input.Visibility, input.Purpose, id)
 
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
