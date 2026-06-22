@@ -940,11 +940,7 @@ const DashboardHome = () => {
 
       {/* ================= BACKLOG LIST TABLE ================= */}
       <div className="bg-white/90 border border-slate-200/60 rounded-2xl shadow-sm overflow-hidden backdrop-blur-sm">
-        {/* <div className="px-6 py-4 border-b border-slate-100 bg-white/50 flex justify-between items-center">
-          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Backlog & Event Database Table</h3>
-          <span className="text-xs bg-slate-100 px-3 py-1 rounded-full text-slate-600 font-bold">Total Terfilter: {filteredBacklogs.length} Item</span>
-        </div> */}
-        <div className="px-6 py-4 border-b border-slate-100 bg-white/50 flex justify-between items-center">
+         <div className="px-6 py-4 border-b border-slate-100 bg-white/50 flex justify-between items-center">
           <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
             Backlog & Event Database Table
           </h3>
@@ -988,29 +984,35 @@ const DashboardHome = () => {
         </div>
         
         <div className="overflow-x-auto w-full">
-          <table className="w-full text-left border-collapse min-w-[950px]">
+          <table className="w-full text-left border-collapse min-w-max">
             <thead>
               <tr className="bg-slate-50/70 border-b border-slate-100">
-                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider w-28">No</th>
-                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider min-w-[220px]">Task / Event Name</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider">No</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider min-w-[350px]">Task / Event Name</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Customer</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Project</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Module</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Purpose</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider">Start Date</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider">End Date</th>
                 <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider">PIC</th>
                 <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Complexity</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Difficulty</th>
                 <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Priority</th>
                 <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Request By</th>
-                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center w-28">Status</th>
-                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center min-w-[150px]">Aksi Cepat Status</th>
-                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center w-28">Kelola</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Status</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center min-w-[180px]">Quick Action</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Manage</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm font-semibold text-slate-600">
               {filteredBacklogs.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="p-8 text-center text-slate-400 font-medium">
+                  <td colSpan="16" className="p-8 text-center text-slate-400 font-medium">
                     Tidak ada data aktivitas ditemukan
                   </td>
                 </tr>
               ) : (
-                // filteredBacklogs.map((row, index) => {
                   paginatedBacklogs.map((row, index) => {
                   const canManage =
                     userRole === "superior" ||
@@ -1024,32 +1026,47 @@ const DashboardHome = () => {
                       className="hover:bg-slate-50/60 transition-colors"
                     >
                       <td className="p-4 text-center font-bold text-slate-700">
-                        {/* {index + 1} */}
                         {rowsPerPage === "all"
                           ? index + 1
                           : startIndex + index + 1}
                       </td>
-                  
+
                       <td className="p-4">
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
                           {row.isEvent && (
                             <span className="bg-rose-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded">
-                              CALENDAR EVENT
+                              EVENT
                             </span>
                           )}
-            
-                          <p className="font-bold text-slate-800 text-sm leading-tight">
+
+                          <span className="font-bold text-slate-800">
                             {row.taskName}
-                          </p>
+                          </span>
                         </div>
+                      </td>
                           
-                        <p className="text-[11px] text-slate-400 font-medium mt-1">
-                          {row.customer || "No Customer"}
-                          {row.project ? ` • ${row.project}` : ""}
-                          {row.module ? ` • ${row.module}` : ""}
-                          <br />
-                          {row.startDate} s/d {row.endDate}
-                        </p>
+                      <td className="p-4 whitespace-nowrap">
+                        {row.customer || "-"}
+                      </td>
+                          
+                      <td className="p-4 whitespace-nowrap">
+                        {row.project || "-"}
+                      </td>
+                          
+                      <td className="p-4 whitespace-nowrap">
+                        {row.module || "-"}
+                      </td>
+                          
+                      <td className="p-4 whitespace-nowrap">
+                        {row.purpose || "-"}
+                      </td>
+                          
+                      <td className="p-4 whitespace-nowrap">
+                        {row.startDate || "-"}
+                      </td>
+                          
+                      <td className="p-4 whitespace-nowrap">
+                        {row.endDate || "-"}
                       </td>
                           
                       <td className="p-4">
@@ -1065,6 +1082,16 @@ const DashboardHome = () => {
                           )}`}
                         >
                           {row.complexity}
+                        </span>
+                      </td>
+                          
+                      <td className="p-4 text-center">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-lg text-xs font-bold ${getBadgeStyle(
+                            row.difficulty
+                          )}`}
+                        >
+                          {row.difficulty}
                         </span>
                       </td>
                           
@@ -1103,46 +1130,29 @@ const DashboardHome = () => {
                       <td className="p-4 text-center">
                         {!row.isEvent && row.status !== "Done" && (
                           <div className="flex flex-wrap gap-1 justify-center">
-                            
                             <button
-                              onClick={() => handleUpdateStatus(
-                                row.id,
-                                row.status,
-                                "Open"
-                              )}
+                              onClick={() => handleUpdateStatus(row.id, row.status, "Open")}
                               className="bg-blue-600 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-blue-700 cursor-pointer"
                             >
                               Open
                             </button>
-                              
+                        
                             <button
-                              onClick={() => handleUpdateStatus(
-                                row.id,
-                                row.status,
-                                "Done"
-                              )}
+                              onClick={() => handleUpdateStatus(row.id, row.status, "Done")}
                               className="bg-green-600 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-green-700 cursor-pointer"
                             >
                               Done
                             </button>
-                              
+                        
                             <button
-                              onClick={() => handleUpdateStatus(
-                                row.id,
-                                row.status,
-                                "Postpone"
-                              )}
+                              onClick={() => handleUpdateStatus(row.id, row.status, "Postpone")}
                               className="bg-amber-500 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-amber-600 cursor-pointer"
                             >
                               Postpone
                             </button>
-                              
+                        
                             <button
-                              onClick={() => handleUpdateStatus(
-                                row.id,
-                                row.status,
-                                "Reject"
-                              )}
+                              onClick={() => handleUpdateStatus(row.id, row.status, "Reject")}
                               className="bg-rose-600 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-rose-700 cursor-pointer"
                             >
                               Reject
@@ -1163,7 +1173,11 @@ const DashboardHome = () => {
                             </button>
                         
                             <button
-                              onClick={() => handleDeleteClick(row.id || row.backlogCode || row.backlog_code)}
+                              onClick={() =>
+                                handleDeleteClick(
+                                  row.id || row.backlogCode || row.backlog_code
+                                )
+                              }
                               className="text-slate-400 hover:text-rose-600 cursor-pointer"
                               title="Delete"
                             >
@@ -1179,6 +1193,55 @@ const DashboardHome = () => {
             </tbody>
           </table>
         </div>
+        {rowsPerPage !== "all" && totalPages > 1 && (
+            <div className="flex justify-between items-center px-6 py-4 border-t border-slate-100 bg-white">
+              <div className="text-sm text-slate-500">
+                Showing {startIndex + 1} -{" "}
+                {Math.min(startIndex + rowsPerPage, filteredBacklogs.length)} of{" "}
+                {filteredBacklogs.length} entries
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(prev => prev - 1)}
+                  className={`px-3 py-1 rounded-lg text-sm font-semibold ${
+                    currentPage === 1
+                      ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                      : "bg-blue-500 text-white hover:bg-blue-600"
+                  }`}
+                >
+                  Prev
+                </button>
+
+                {Array.from({ length: totalPages }, (_, i) => (
+                  <button
+                    key={i + 1}
+                    onClick={() => setCurrentPage(i + 1)}
+                    className={`px-3 py-1 rounded-lg text-sm font-semibold ${
+                      currentPage === i + 1
+                        ? "bg-blue-500 text-white"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }`}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+
+                <button
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage(prev => prev + 1)}
+                  className={`px-3 py-1 rounded-lg text-sm font-semibold ${
+                    currentPage === totalPages
+                      ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                      : "bg-blue-500 text-white hover:bg-blue-600"
+                  }`}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
       </div>
 
       {/* ================= MODAL FORM OVERLAY (ADD & EDIT) ================= */}
