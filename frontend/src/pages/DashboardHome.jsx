@@ -1001,7 +1001,7 @@ const DashboardHome = () => {
                 <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Priority</th>
                 <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Request By</th>
                 <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Status</th>
-                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center min-w-[180px]">Quick Action</th>
+                <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center min-w-[180px]">Action</th>
                 <th className="p-4 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Manage</th>
               </tr>
             </thead>
@@ -1128,39 +1128,76 @@ const DashboardHome = () => {
                       </td>
                         
                       <td className="p-4 text-center">
-                        {!row.isEvent && row.status !== "Done" && (
-                          <div className="flex flex-wrap gap-1 justify-center">
-                            <button
-                              onClick={() => handleUpdateStatus(row.id, row.status, "Open")}
-                              className="bg-blue-600 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-blue-700 cursor-pointer"
-                            >
-                              Open
-                            </button>
+
+                        {row.isEvent ? (
                         
-                            <button
-                              onClick={() => handleUpdateStatus(row.id, row.status, "Done")}
-                              className="bg-green-600 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-green-700 cursor-pointer"
-                            >
-                              Done
-                            </button>
+                          row.status !== "Done" && (
+                            <div className="flex justify-center">
+                              <button
+                                onClick={() => handleUpdateStatus(
+                                  row.id,
+                                  row.status,
+                                  "Done"
+                                )}
+                                className="bg-green-600 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-green-700 cursor-pointer"
+                              >
+                                Done
+                              </button>
+                            </div>
+                          )
+                                
+                        ) : (
                         
-                            <button
-                              onClick={() => handleUpdateStatus(row.id, row.status, "Postpone")}
-                              className="bg-amber-500 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-amber-600 cursor-pointer"
-                            >
-                              Postpone
-                            </button>
-                        
-                            <button
-                              onClick={() => handleUpdateStatus(row.id, row.status, "Reject")}
-                              className="bg-rose-600 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-rose-700 cursor-pointer"
-                            >
-                              Reject
-                            </button>
-                          </div>
+                          row.status !== "Done" && (
+                            <div className="flex flex-wrap gap-1 justify-center">
+                            
+                              <button
+                                onClick={() => handleUpdateStatus(
+                                  row.id,
+                                  row.status,
+                                  "Open"
+                                )}
+                                className="bg-blue-600 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-blue-700 cursor-pointer"
+                              >
+                                Open
+                              </button>
+                                
+                              <button
+                                onClick={() => handleUpdateStatus(
+                                  row.id,
+                                  row.status,
+                                  "Done"
+                                )}
+                                className="bg-green-600 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-green-700 cursor-pointer"
+                              >
+                                Done
+                              </button>
+                                
+                              <button
+                                onClick={() => handleUpdateStatus(
+                                  row.id,
+                                  row.status,
+                                  "Postpone"
+                                )}
+                                className="bg-amber-500 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-amber-600 cursor-pointer"
+                              >
+                                Postpone
+                              </button>
+                                
+                              <button
+                                onClick={() => handleUpdateStatus(
+                                  row.id,
+                                  row.status,
+                                  "Reject"
+                                )}
+                                className="bg-rose-600 text-white text-[10px] px-2 py-1 rounded font-bold hover:bg-rose-700 cursor-pointer"
+                              >
+                                Reject
+                              </button>     
+                            </div>
+                          )      
                         )}
                       </td>
-                        
                       <td className="p-4 text-center">
                         {canManage && (
                           <div className="flex gap-2 justify-center text-sm">

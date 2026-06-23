@@ -108,7 +108,6 @@ func CreateBacklog(db *sql.DB) gin.HandlerFunc {
 
 		if role == "programmer" {
 			input.Pic = username
-			input.IsEvent = false
 			input.Visibility = username
 		}
 
