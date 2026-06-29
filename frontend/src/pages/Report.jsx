@@ -348,40 +348,6 @@ const Report = () => {
                 />
             </div>
 
-            {/* Top Programmer Podium */}
-            {/* <div>
-                <h2 className="font-black text-slate-700 text-lg mb-4 flex items-center gap-2">
-                   <span>🏆</span> Top Performers Podium
-                </h2>
-                <div className="grid md:grid-cols-3 gap-6 items-end">
-                    {hasSawData && data.saw_result.length > 1 ? (
-                        <>
-                            {data.saw_result[1] && (
-                                <div className="order-2 md:order-1">
-                                    <RankingCard rank={2} name={data.saw_result[1].name} score={data.saw_result[1].score} hasData={true} />
-                                </div>
-                            )}
-                            {data.saw_result[0] && (
-                                <div className="order-1 md:order-2">
-                                    <RankingCard rank={1} name={data.saw_result[0].name} score={data.saw_result[0].score} isBest={true} hasData={true} />
-                                </div>
-                            )}
-                            {data.saw_result[2] && (
-                                <div className="order-3">
-                                    <RankingCard rank={3} name={data.saw_result[2].name} score={data.saw_result[2].score} hasData={true} />
-                                </div>
-                            )}
-                        </>
-                    ) : (
-                        <>
-                            <div className="order-2 md:order-1"><RankingCard rank={2} name="-" score={0} hasData={false} /></div>
-                            <div className="order-1 md:order-2"><RankingCard rank={1} name="-" score={0} isBest={true} hasData={false} /></div>
-                            <div className="order-3"><RankingCard rank={3} name="-" score={0} hasData={false} /></div>
-                        </>
-                    )}
-                </div>
-            </div> */}
-
             {/* SAW Ranking Table */}
             <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">
                 <div className="mb-6">
