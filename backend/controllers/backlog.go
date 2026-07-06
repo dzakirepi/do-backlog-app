@@ -24,12 +24,16 @@ func GetBacklogs(db *sql.DB) gin.HandlerFunc {
 		query := `SELECT id, task_name, purpose, pic, customer, project, module, start_date, end_date, status, 
 		          complexity, difficulty, priority, request_by, is_event, visibility, created_at FROM backlogs`
 
-		if role == "superior" {
-			rows, err = db.Query(query + " ORDER BY created_at DESC")
-		} else {
-			rows, err = db.Query(query+` WHERE pic = $1 OR visibility = 'all' OR visibility = 'programmer' 
-			                             ORDER BY created_at DESC`, username)
-		}
+				  if role == "superior" {
+					rows, err = db.Query(query + " ORDER BY created_at DESC")
+				} else {
+					rows, err = db.Query(query+`
+						WHERE pic = $1
+						OR visibility = 'all'
+						OR visibility = 'programmer'
+						ORDER BY created_at DESC`,
+						username)
+				}
 
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -214,11 +218,6 @@ func UpdateBacklogStatus(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
-		// _, err := db.Exec("UPDATE backlogs SET status = $1 WHERE id = $2", input.Status, id)
-		// if err != nil {
-		// 	c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		// 	return
-		// }
 
 		var err error
 

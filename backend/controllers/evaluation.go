@@ -139,7 +139,8 @@ func GetReport(db *sql.DB) gin.HandlerFunc {
 
 		// 4. JIKA ACTION == "GENERATE", SIMPAN KE POSTGRESQL HISTORY
 		if filter.Action == "generate" && len(sawResults) > 0 {
-			queryInsert := "INSERT INTO saw_history (pic, score, rank, start_date, end_date, customer) VALUES ($1, $2, $3, $4, $5, $6)"
+			queryInsert := 
+				"INSERT INTO saw_history (pic, score, rank, start_date, end_date, customer) VALUES ($1, $2, $3, $4, $5, $6)"
 			stmt, err := db.Prepare(queryInsert)
 			if err == nil {
 				defer stmt.Close()

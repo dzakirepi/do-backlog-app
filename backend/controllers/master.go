@@ -164,8 +164,12 @@ func AddModule(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
-		query := `INSERT INTO master_modules (project_id, module_name, module_type, module_folder, parent_id) 
-                  VALUES ($1, $2, $3, $4, $5)`
+		query := `
+				INSERT INTO master_modules
+				(project_id,module_name,module_type,
+				module_folder,parent_id)
+				VALUES ($1,$2,$3,$4,$5)
+				`
 
 		_, err := db.Exec(query, req.ProjectID, req.ModuleName, req.ModuleType, req.ModuleFolder, req.ParentID)
 		if err != nil {
@@ -213,68 +217,80 @@ func DeleteModule(db *sql.DB) gin.HandlerFunc {
 	}
 }
 
-
 func AddCustomer(db *sql.DB) gin.HandlerFunc {
-    return func(c *gin.Context) {
-        var req struct {
-            CompanyName  string `json:"company_name" binding:"required"`
-            CompanyAlias string `json:"company_alias" binding:"required"`
-        }
-        if err := c.ShouldBindJSON(&req); err != nil {
-            c.JSON(http.StatusBadRequest, gin.H{"error": "Data input customer tidak valid"})
-            return
-        }
+	return func(c *gin.Context) {
+		var req struct {
+			CompanyName  string `json:"company_name" binding:"required"`
+			CompanyAlias string `json:"company_alias" binding:"required"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Data input customer tidak valid"})
+			return
+		}
 
-        query := "INSERT INTO master_customers (company_name, company_alias, created_at, updated_at) VALUES ($1, $2, NOW(), NOW())"
-        _, err := db.Exec(query, req.CompanyName, req.CompanyAlias)
-        if err != nil {
-            c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal insert customer ke database: " + err.Error()})
-            return
-        }
-        c.JSON(http.StatusOK, gin.H{"status": "success", "message": "Customer berhasil ditambahkan!"})
-    }
+		query := `
+				INSERT INTO master_customers
+				(company_name, company_alias, created_at, updated_at)
+				VALUES ($1,$2,NOW(),NOW())
+				`
+
+		_, err := db.Exec(query,
+			req.CompanyName,
+			req.CompanyAlias)
+
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal insert customer ke database: " + err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"status": "success", "message": "Customer berhasil ditambahkan!"})
+	}
 }
 
 func AddProject(db *sql.DB) gin.HandlerFunc {
-    return func(c *gin.Context) {
-        var req struct {
-            CompanyID    int    `json:"company_id" binding:"required"`
-            ProjectName  string `json:"project_name" binding:"required"`
-            ProjectAlias string `json:"project_alias" binding:"required"`
-        }
-        if err := c.ShouldBindJSON(&req); err != nil {
-            c.JSON(http.StatusBadRequest, gin.H{"error": "Data input project tidak valid"})
-            return
-        }
+	return func(c *gin.Context) {
+		var req struct {
+			CompanyID    int    `json:"company_id" binding:"required"`
+			ProjectName  string `json:"project_name" binding:"required"`
+			ProjectAlias string `json:"project_alias" binding:"required"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Data input project tidak valid"})
+			return
+		}
 
-        query := "INSERT INTO master_projects (company_id, project_name, project_alias, created_at, updated_at) VALUES ($1, $2, $3, NOW(), NOW())"
-        _, err := db.Exec(query, req.CompanyID, req.ProjectName, req.ProjectAlias)
-        if err != nil {
-            c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal insert project ke database: " + err.Error()})
-            return
-        }
-        c.JSON(http.StatusOK, gin.H{"status": "success", "message": "Project berhasil ditambahkan!"})
-    }
+		query := `
+				INSERT INTO master_projects
+				(company_id, project_name, project_alias,
+				created_at, updated_at)
+				VALUES ($1,$2,$3,NOW(),NOW())
+				`
+		_, err := db.Exec(query, req.CompanyID, req.ProjectName, req.ProjectAlias)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal insert project ke database: " + err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"status": "success", "message": "Project berhasil ditambahkan!"})
+	}
 }
 
 func EditProject(db *sql.DB) gin.HandlerFunc {
-    return func(c *gin.Context) {
-        id := c.Param("id")
-        var req struct {
-            ProjectName  string `json:"project_name" binding:"required"`
-            ProjectAlias string `json:"project_alias" binding:"required"`
-        }
-        if err := c.ShouldBindJSON(&req); err != nil {
-            c.JSON(http.StatusBadRequest, gin.H{"error": "Data update project tidak valid"})
-            return
-        }
+	return func(c *gin.Context) {
+		id := c.Param("id")
+		var req struct {
+			ProjectName  string `json:"project_name" binding:"required"`
+			ProjectAlias string `json:"project_alias" binding:"required"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Data update project tidak valid"})
+			return
+		}
 
-        query := "UPDATE master_projects SET project_name = $1, project_alias = $2, updated_at = NOW() WHERE id = $3"
-        _, err := db.Exec(query, req.ProjectName, req.ProjectAlias, id)
-        if err != nil {
-            c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal update data project: " + err.Error()})
-            return
-        }
-        c.JSON(http.StatusOK, gin.H{"status": "success", "message": "Project berhasil diupdate!"})
-    }
+		query := "UPDATE master_projects SET project_name = $1, project_alias = $2, updated_at = NOW() WHERE id = $3"
+		_, err := db.Exec(query, req.ProjectName, req.ProjectAlias, id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal update data project: " + err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"status": "success", "message": "Project berhasil diupdate!"})
+	}
 }
