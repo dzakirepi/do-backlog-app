@@ -116,24 +116,9 @@ func CreateBacklog(db *sql.DB) gin.HandlerFunc {
 		}
 
 		query := `
-			INSERT INTO backlogs (
-				id,
-				task_name,
-				pic,
-				customer,
-				project,
-				module,
-				start_date,
-				end_date,
-				status,
-				complexity,
-				difficulty,
-				priority,
-				request_by,
-				is_event,
-				visibility,
-				purpose,
-				created_at
+			INSERT INTO backlogs ( id, task_name, pic, customer, project, module, start_date, 
+				end_date, status, complexity, difficulty, priority, request_by, is_event, 
+				visibility, purpose, created_at
 			)
 			VALUES (
 				$1,$2,$3,$4,$5,$6,$7,$8,
@@ -142,23 +127,9 @@ func CreateBacklog(db *sql.DB) gin.HandlerFunc {
 		`
 
 		_, err = db.Exec(
-			query,
-			backlogCode,
-			input.TaskName,
-			input.Pic,
-			input.Customer,
-			input.Project,
-			input.Module,
-			input.StartDate,
-			input.EndDate,
-			"Open",
-			input.Complexity,
-			input.Difficulty,
-			input.Priority,
-			input.RequestBy,
-			input.IsEvent,
-			input.Visibility,
-			input.Purpose,
+			query, backlogCode, input.TaskName, input.Pic, input.Customer, input.Project, 
+			input.Module, input.StartDate, input.EndDate, "Open", input.Complexity, input.Difficulty, 
+			input.Priority, input.RequestBy, input.IsEvent, input.Visibility, input.Purpose,
 			time.Now(),
 		)
 
@@ -227,14 +198,12 @@ func UpdateBacklogStatus(db *sql.DB) gin.HandlerFunc {
 		SET status = $1,
 			actual_finish_date = NOW()
 		WHERE id = $2
-		  AND actual_finish_date IS NULL
-	`, input.Status, id)
+		  AND actual_finish_date IS NULL `, input.Status, id)
 		} else {
 			_, err = db.Exec(`
 		UPDATE backlogs
 		SET status = $1
-		WHERE id = $2
-	`, input.Status, id)
+		WHERE id = $2`, input.Status, id)
 		}
 
 		if err != nil {
