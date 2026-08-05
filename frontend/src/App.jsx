@@ -5,6 +5,7 @@ import DashboardHome from './pages/DashboardHome';
 import MasterData from './pages/MasterData';
 import Report from './pages/Report';
 import UserManagement from './pages/UserManagement';
+import LogTrail from './pages/LogTrail';
 
 // 1. Import ProtectedRoute
 import ProtectedRoute from './components/ProtectedRoute';
@@ -25,7 +26,7 @@ function App() {
             <Route path="users" element={<UserManagement />} />
             <Route path="ide-saran" element={<div>Halaman Ide & Saran</div>} />
             <Route path="report" element={<Report />} />
-            <Route path="logs" element={<div>Halaman Log Trail</div>} />
+            <Route path="logs" element={<LogTrail />} />
           </Route>
         </Route>
 

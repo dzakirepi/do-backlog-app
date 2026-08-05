@@ -2,19 +2,17 @@ package controllers
 
 import (
 	"database/sql"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
 
-// Struct untuk menampung respons menu
 type MenuResponse struct {
 	Name string `json:"name"`
 	Icon string `json:"icon"`
 	Path string `json:"path"`
 }
-
-// Struct untuk data saran
 type Suggestion struct {
 	ID              int    `json:"id"`
 	UserID          int    `json:"user_id"`
@@ -26,7 +24,6 @@ type Suggestion struct {
 	ManagerFeedback string `json:"manager_feedback"`
 }
 
-// Handler untuk mengambil Menu berdasarkan Role
 func GetMenus(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		role := c.Query("role")
@@ -54,23 +51,30 @@ func GetMenus(db *sql.DB) gin.HandlerFunc {
 	}
 }
 
-// Handler dummy untuk GetSuggestions agar router di main.go tidak eror
 func GetSuggestions(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"message": "Endpoint saran siap"})
 	}
 }
 
-// Handler dummy untuk CreateSuggestion
 func CreateSuggestion(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		username := c.Query("username")
+		role := c.Query("role")
+		RecordLog(db, username, role, "CREATE", "Suggestion", "Membuat saran/masukan baru ke sistem")
+
 		c.JSON(http.StatusOK, gin.H{"message": "Endpoint tambah saran siap"})
 	}
 }
 
-// Handler dummy untuk UpdateSuggestionStatus
 func UpdateSuggestionStatus(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		id := c.Param("id")
+		username := c.Query("username")
+		role := c.Query("role")
+
+		RecordLog(db, username, role, "UPDATE", "Suggestion", fmt.Sprintf("Memberikan feedback atau mengubah status pada saran ID: %s", id))
+
 		c.JSON(http.StatusOK, gin.H{"message": "Endpoint feedback siap"})
 	}
 }

@@ -22,18 +22,18 @@ func GetBacklogs(db *sql.DB) gin.HandlerFunc {
 
 		// Ditambahkan project dan module ke dalam query SELECT
 		query := `SELECT id, task_name, purpose, pic, customer, project, module, start_date, end_date, status, 
-		          complexity, difficulty, priority, request_by, is_event, visibility, created_at FROM backlogs`
+				  complexity, difficulty, priority, request_by, is_event, visibility, created_at FROM backlogs`
 
-				  if role == "superior" {
-					rows, err = db.Query(query + " ORDER BY created_at DESC")
-				} else {
-					rows, err = db.Query(query+`
+		if role == "superior" {
+			rows, err = db.Query(query + " ORDER BY created_at DESC")
+		} else {
+			rows, err = db.Query(query+`
 						WHERE pic = $1
 						OR visibility = 'all'
 						OR visibility = 'programmer'
 						ORDER BY created_at DESC`,
-						username)
-				}
+				username)
+		}
 
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -127,8 +127,8 @@ func CreateBacklog(db *sql.DB) gin.HandlerFunc {
 		`
 
 		_, err = db.Exec(
-			query, backlogCode, input.TaskName, input.Pic, input.Customer, input.Project, 
-			input.Module, input.StartDate, input.EndDate, "Open", input.Complexity, input.Difficulty, 
+			query, backlogCode, input.TaskName, input.Pic, input.Customer, input.Project,
+			input.Module, input.StartDate, input.EndDate, "Open", input.Complexity, input.Difficulty,
 			input.Priority, input.RequestBy, input.IsEvent, input.Visibility, input.Purpose,
 			time.Now(),
 		)
@@ -139,6 +139,9 @@ func CreateBacklog(db *sql.DB) gin.HandlerFunc {
 			})
 			return
 		}
+
+		// 📝 [LOG TRAIL] Catat aktivitas Create Backlog
+		RecordLog(db, username, role, "CREATE", "Backlog", fmt.Sprintf("Membuat backlog baru: %s (%s)", backlogCode, input.TaskName))
 
 		c.JSON(http.StatusOK, gin.H{
 			"message":      "Data berhasil ditambahkan!",
@@ -151,6 +154,11 @@ func CreateBacklog(db *sql.DB) gin.HandlerFunc {
 func UpdateBacklog(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := c.Param("id")
+
+		// Tangkap username & role dari query param untuk Log
+		username := c.Query("username")
+		role := c.Query("role")
+
 		var input models.Backlog
 		if err := c.ShouldBindJSON(&input); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -159,8 +167,8 @@ func UpdateBacklog(db *sql.DB) gin.HandlerFunc {
 
 		// Query UPDATE mencakup project, module, dan end_date
 		query := `UPDATE backlogs SET task_name = $1, customer = $2, project = $3, module = $4, 
-		          start_date = $5, end_date = $6, complexity = $7, difficulty = $8, priority = $9, 
-		          is_event = $10, request_by = $11, visibility = $12, purpose = $13 WHERE id = $14`
+				  start_date = $5, end_date = $6, complexity = $7, difficulty = $8, priority = $9, 
+				  is_event = $10, request_by = $11, visibility = $12, purpose = $13 WHERE id = $14`
 
 		_, err := db.Exec(query, input.TaskName, input.Customer, input.Project, input.Module,
 			input.StartDate, input.EndDate, input.Complexity, input.Difficulty, input.Priority, input.IsEvent, input.RequestBy, input.Visibility, input.Purpose, id)
@@ -170,14 +178,21 @@ func UpdateBacklog(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
+		// 📝 [LOG TRAIL] Catat aktivitas Update Backlog
+		RecordLog(db, username, role, "UPDATE", "Backlog", fmt.Sprintf("Memperbarui data backlog ID: %s", id))
+
 		c.JSON(http.StatusOK, gin.H{"message": "Backlog berhasil diperbarui!"})
 	}
 }
 
-// 4. POST UPDATE STATUS (Postpone / Reject / Done) -> Menggunakan POST sesuai konsep bypass CORS kita sebelumnya!
+// 4. POST UPDATE STATUS
 func UpdateBacklogStatus(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := c.Param("id")
+
+		// Tangkap username & role dari query param untuk Log
+		username := c.Query("username")
+		role := c.Query("role")
 
 		type StatusInput struct {
 			Status string `json:"status" binding:"required"` // Postpone, Reject, Done, Open
@@ -188,7 +203,6 @@ func UpdateBacklogStatus(db *sql.DB) gin.HandlerFunc {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Status wajib diisi"})
 			return
 		}
-
 
 		var err error
 
@@ -211,10 +225,12 @@ func UpdateBacklogStatus(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
+		// 📝 [LOG TRAIL] Catat aktivitas Update Status Backlog
+		RecordLog(db, username, role, "UPDATE_STATUS", "Backlog", fmt.Sprintf("Mengubah status backlog ID: %s menjadi '%s'", id, input.Status))
+
 		c.JSON(http.StatusOK, gin.H{
 			"message": fmt.Sprintf("Status berhasil diubah menjadi %s", input.Status),
 		})
-
 	}
 }
 
@@ -223,16 +239,24 @@ func DeleteBacklog(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := c.Param("id")
 
+		// Tangkap username & role dari query param untuk Log
+		username := c.Query("username")
+		role := c.Query("role")
+
 		_, err := db.Exec("DELETE FROM backlogs WHERE id = $1", id)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
 
+		// 📝 [LOG TRAIL] Catat aktivitas Delete Backlog
+		RecordLog(db, username, role, "DELETE", "Backlog", fmt.Sprintf("Menghapus backlog ID: %s", id))
+
 		c.JSON(http.StatusOK, gin.H{"message": "Backlog berhasil dihapus!"})
 	}
 }
 
+// 6. GET NATIONAL EVENTS
 func GetNationalEvents(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 

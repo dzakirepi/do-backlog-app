@@ -2,11 +2,12 @@ package controllers
 
 import (
 	"database/sql"
+	"fmt" // Tambahkan fmt untuk formatting string log
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5" // Pastikan kamu menggunakan library JWT untuk session
+	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -15,7 +16,6 @@ type LoginRequest struct {
 	Password string `json:"password" binding:"required"`
 }
 
-// Ganti dengan secret key skripsi kamu
 var jwtSecret = []byte("secret_key_skripsi_pt_doi_2026")
 
 func LoginHandler(db *sql.DB) gin.HandlerFunc {
@@ -36,6 +36,9 @@ func LoginHandler(db *sql.DB) gin.HandlerFunc {
 		err := db.QueryRow(query, req.Username).Scan(&dbPassword, &role, &isActive, &incorrectPassword)
 
 		if err == sql.ErrNoRows {
+			// Jika username tidak ada, kita bisa mencatat log juga dengan role "unknown"
+			RecordLog(db, req.Username, "unknown", "LOGIN_FAILED", "Authentication", "Percobaan login dengan username yang tidak terdaftar")
+
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Username tidak terdaftar"})
 			return
 		} else if err != nil {
@@ -45,6 +48,9 @@ func LoginHandler(db *sql.DB) gin.HandlerFunc {
 
 		// 2. Cek apakah akun terblokir/nonaktif karena salah password > 5 kali
 		if !isActive {
+			// 📝 [LOG TRAIL] Catat percobaan login pada akun yang terkunci
+			RecordLog(db, req.Username, role, "LOGIN_FAILED", "Authentication", "Gagal login: Akun dalam status nonaktif/terblokir")
+
 			c.JSON(http.StatusForbidden, gin.H{"error": "Akun Anda dinonaktifkan. Silakan hubungi Superior untuk aktivasi kembali."})
 			return
 		}
@@ -58,12 +64,20 @@ func LoginHandler(db *sql.DB) gin.HandlerFunc {
 			if incorrectPassword >= 5 {
 				// Jika sudah 5 kali salah, kunci akun (is_active = false)
 				db.Exec("UPDATE users SET incorrect_password = $1, is_active = false WHERE username = $2", incorrectPassword, req.Username)
+
+				// 📝 [LOG TRAIL] Catat akun yang diblokir otomatis oleh sistem
+				RecordLog(db, req.Username, role, "ACCOUNT_LOCKED", "Authentication", "Sistem menonaktifkan akun otomatis karena 5x salah password")
+
 				c.JSON(http.StatusForbidden, gin.H{"error": "Anda telah salah password 5 kali. Akun Anda otomatis dinonaktifkan!"})
 			} else {
 				// Update jumlah percobaan salah saja
 				db.Exec("UPDATE users SET incorrect_password = $1 WHERE username = $2", incorrectPassword, req.Username)
 				sisaPercobaan := 5 - incorrectPassword
-				c.JSON(http.StatusUnauthorized, gin.H{"error": "Password yang Anda masukkan salah. Sisa percobaan: " + string(rune(sisaPercobaan+'0'))})
+
+				// 📝 [LOG TRAIL] Catat password salah dan sisa percobaan
+				RecordLog(db, req.Username, role, "LOGIN_FAILED", "Authentication", fmt.Sprintf("Gagal login: Password salah (Sisa percobaan: %d)", sisaPercobaan))
+
+				c.JSON(http.StatusUnauthorized, gin.H{"error": fmt.Sprintf("Password yang Anda masukkan salah. Sisa percobaan: %d", sisaPercobaan)})
 			}
 			return
 		}
@@ -74,6 +88,9 @@ func LoginHandler(db *sql.DB) gin.HandlerFunc {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memperbarui session di database"})
 			return
 		}
+
+		// 📝 [LOG TRAIL] Catat aktivitas Login sukses
+		RecordLog(db, req.Username, role, "LOGIN_SUCCESS", "Authentication", "User berhasil login ke dalam sistem")
 
 		// 5. Generate JWT Token dengan masa kedaluwarsa 30 Menit untuk Auto Logout
 		expirationTime := time.Now().Add(30 * time.Minute)

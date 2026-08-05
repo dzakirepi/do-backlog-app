@@ -11,7 +11,14 @@ import (
 )
 
 func main() {
-	// 1. PANGGIL KONEKSI REAL DARI CONFIG DATABASE
+	// 1. Set Gin ke mode release agar log rute HTTP default tidak muncul di terminal
+	gin.SetMode(gin.ReleaseMode)
+
+	// 2. Tampilkan teks startup kustom di terminal
+	fmt.Println("go backlog, do it")
+	fmt.Println("Running on port: 2310")
+
+	// 3. PANGGIL KONEKSI REAL DARI CONFIG DATABASE
 	db := config.ConnectDB()
 	defer db.Close()
 
@@ -22,11 +29,9 @@ func main() {
 	fmt.Println(string(hashedPassword))
 	fmt.Println("==================================================")
 
-	// 2. INISIALISASI ROUTER GIN
+	// 4. INISIALISASI ROUTER GIN
 	r := gin.Default()
 
-	// 🔴 3. WAJIB DI TARUH DI SINI (Sebelum semua definisi endpoint/rute)
-	// Middleware CORS agar React (localhost:5173) bisa berkomunikasi dengan Go
 	r.Use(func(c *gin.Context) {
 		c.Writer.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
 		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
@@ -40,7 +45,7 @@ func main() {
 		c.Next()
 	})
 
-	// 4. DAFTARKAN SEMUA ROUTE API (Ganti bagian master data dengan susunan ini)
+	// 6. DAFTARKAN SEMUA ROUTE API
 	r.GET("/api/backlogs", controllers.GetBacklogs(db))
 	r.POST("/api/backlogs", controllers.CreateBacklog(db))
 	r.PUT("/api/backlogs/:id", controllers.UpdateBacklog(db))
@@ -61,7 +66,7 @@ func main() {
 	r.PUT("/api/projects/:id", controllers.EditProject(db))
 	r.DELETE("/api/projects/:id", controllers.DeleteProject(db))
 
-	// === MODULE ENDPOINTS (Tambahkan prefix /api agar sinkron dengan React) ===
+	// === MODULE ENDPOINTS ===
 	r.GET("/api/modules", controllers.GetModules(db))
 	r.POST("/api/modules", controllers.AddModule(db))
 	r.PUT("/api/modules/:id", controllers.EditModule(db))
@@ -73,11 +78,16 @@ func main() {
 	r.POST("/api/users/:id/status", controllers.ToggleUserStatus(db))
 	r.POST("/api/users/:id/password", controllers.ResetUserPassword(db))
 
-	// Di main.go
 	r.GET("/api/report/performance", controllers.GetReport(db))
-
 	r.POST("/api/login", controllers.LoginHandler(db))
 
-	// Jalankan backend di port 2310
-	r.Run(":2310")
+	// === LOGS ENDPOINTS ===
+	r.GET("/api/logs", controllers.GetLogs(db))
+	r.POST("/api/logs", controllers.CreateLogHandler(db))
+
+	err := r.Run(":2310")
+	if err != nil {
+		fmt.Println("Gagal menjalankan server:", err)
+	}
+
 }

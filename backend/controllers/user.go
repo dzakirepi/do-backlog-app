@@ -3,6 +3,7 @@ package controllers
 import (
 	"database/sql"
 	"do-backlog-app/models"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -40,6 +41,9 @@ func GetUsers(db *sql.DB) gin.HandlerFunc {
 // 2. POST Tambah User
 func CreateUser(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		username := c.Query("username")
+		role := c.Query("role")
+
 		var input models.User
 		if err := c.ShouldBindJSON(&input); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -58,7 +62,7 @@ func CreateUser(db *sql.DB) gin.HandlerFunc {
 		}
 
 		query := `INSERT INTO users (username, password, role, name, is_active, incorrect_password) 
-                  VALUES ($1, $2, $3, $4, $5, $6)`
+				  VALUES ($1, $2, $3, $4, $5, $6)`
 
 		_, err = db.Exec(query, input.Username, string(hashed), input.Role, input.Name, true, 0)
 		if err != nil {
@@ -66,15 +70,18 @@ func CreateUser(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
+		RecordLog(db, username, role, "CREATE", "User", fmt.Sprintf("Membuat user baru: %s (%s)", input.Username, input.Role))
+
 		c.JSON(http.StatusOK, gin.H{"message": "User berhasil dibuat"})
 	}
 }
 
-// 3. PATCH Reset Password User (FIXED BINDING & STRUCT TAG)
 func ResetUserPassword(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := c.Param("id")
-		
+		username := c.Query("username")
+		role := c.Query("role")
+
 		type PasswordInput struct {
 			Password string `json:"password" binding:"required"`
 		}
@@ -98,14 +105,18 @@ func ResetUserPassword(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
+		RecordLog(db, username, role, "RESET_PASSWORD", "User", fmt.Sprintf("Melakukan reset password untuk user ID: %s", id))
+
 		c.JSON(http.StatusOK, gin.H{"message": "Password berhasil diperbarui"})
 	}
 }
 
-// 4. PUT Edit User Profile
 func UpdateUser(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := c.Param("id")
+		username := c.Query("username")
+		role := c.Query("role")
+
 		var input models.User
 		if err := c.ShouldBindJSON(&input); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -119,14 +130,17 @@ func UpdateUser(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
+		RecordLog(db, username, role, "UPDATE", "User", fmt.Sprintf("Memperbarui data profil user ID: %s (%s)", id, input.Username))
+
 		c.JSON(http.StatusOK, gin.H{"message": "User berhasil diupdate"})
 	}
 }
 
-// 5. PATCH Toggle Status (Active/Inactive)
 func ToggleUserStatus(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := c.Param("id")
+		username := c.Query("username")
+		role := c.Query("role")
 
 		var isActive bool
 		err := db.QueryRow("SELECT is_active FROM users WHERE id = $1", id).Scan(&isActive)
@@ -141,6 +155,12 @@ func ToggleUserStatus(db *sql.DB) gin.HandlerFunc {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
+
+		statusText := "Aktif"
+		if !newStatus {
+			statusText = "Non-Aktif"
+		}
+		RecordLog(db, username, role, "TOGGLE_STATUS", "User", fmt.Sprintf("Mengubah status user ID: %s menjadi %s", id, statusText))
 
 		c.JSON(http.StatusOK, gin.H{"message": "Status diubah", "is_active": newStatus})
 	}

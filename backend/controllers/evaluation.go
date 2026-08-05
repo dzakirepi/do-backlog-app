@@ -2,7 +2,7 @@ package controllers
 
 import (
 	"database/sql"
-	"do-backlog-app/models" // Sesuaikan dengan nama modul di go.mod kamu
+	"do-backlog-app/models"
 	"fmt"
 	"math"
 	"net/http"
@@ -26,37 +26,31 @@ func mapTextToScore(text string) float64 {
 }
 
 func calculateTimelinessScore(status string, startStr, endStr string, actual *time.Time) float64 {
-	// Jika format date di PostgreSQL menggunakan standar YYYY-MM-DD
 	layout := "2006-01-02"
 
-	// Parsing teks tanggal dari database ke tipe data objek waktu (time.Time)
 	end, err := time.Parse(layout, endStr)
 	if err != nil {
-		return 1.0 // Mengembalikan skor terendah jika tanggal tidak valid
+		return 1.0 
 	}
 
-	// Logika jika status belum selesai (bukan Done/Close) tetapi waktu saat ini (hari ini) sudah melewati target end_date
 	if status != "Done" && status != "Close" {
 		if time.Now().After(end) {
-			return 1.0 // Terlambat (Overdue)
+			return 1.0 
 		}
-		return 2.0 // Masih berjalan (In Progress) dan belum melewati target
+		return 2.0 
 	}
 
-	// Logika jika tugas sudah selesai dan memiliki record actual_finish_date
 	if actual != nil {
-		// Selesai tepat waktu atau bahkan lebih cepat dari target end_date
 		if actual.Before(end) || actual.Equal(end) {
-			return 3.0 // Sangat Baik
+			return 3.0 
 		}
-		// Mengukur toleransi keterlambatan dalam hitungan hari
 		daysLate := actual.Sub(end).Hours() / 24
 		if daysLate <= 3 {
-			return 2.0 // Cukup / Toleran
+			return 2.0 
 		}
 	}
 
-	return 1.0 // Terlambat Parah
+	return 1.0 
 }
 
 func GetReport(db *sql.DB) gin.HandlerFunc {
@@ -67,7 +61,11 @@ func GetReport(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
-		// 1. Ambil Kriteria Bobot dari database (Menggunakan field dari models/master.go)
+		// Tangkap username & role dari query param untuk Log Trail
+		username := c.Query("username")
+		role := c.Query("role")
+
+		// 1. Ambil Kriteria Bobot dari database
 		rowsK, err := db.Query("SELECT kode, bobot, jenis FROM kriteria")
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
@@ -76,13 +74,12 @@ func GetReport(db *sql.DB) gin.HandlerFunc {
 		var listKriteria []models.Kriteria
 		for rowsK.Next() {
 			var k models.Kriteria
-			// Menggunakan properti berhuruf besar sesuai file master.go kamu
 			rowsK.Scan(&k.Kode, &k.Bobot, &k.Jenis)
 			listKriteria = append(listKriteria, k)
 		}
 		rowsK.Close()
 
-		// 2. Query Dinamis Tabel Backlogs dengan Placeholder PostgreSQL ($1, $2, dst)
+		// 2. Query Dinamis Tabel Backlogs
 		baseQuery := "SELECT pic, complexity, difficulty, priority, purpose, status, start_date, end_date, actual_finish_date FROM backlogs WHERE 1=1"
 		var args []interface{}
 		placeholderIdx := 1
@@ -116,7 +113,6 @@ func GetReport(db *sql.DB) gin.HandlerFunc {
 
 		for rowsB.Next() {
 			var b models.Backlog
-			// Scan data dicocokkan ke nama properti di models/backlog.go kamu
 			err := rowsB.Scan(&b.Pic, &b.Complexity, &b.Difficulty, &b.Priority, &b.Purpose, &b.Status, &b.StartDate, &b.EndDate, &b.ActualFinishDate)
 			if err == nil {
 				listBacklogs = append(listBacklogs, b)
@@ -137,7 +133,7 @@ func GetReport(db *sql.DB) gin.HandlerFunc {
 		// 3. Hitung Matriks SAW
 		sawResults, _ := calculatePerformanceSAW(listBacklogs, listKriteria)
 
-		// 4. JIKA ACTION == "GENERATE", SIMPAN KE POSTGRESQL HISTORY
+		// 4. JIKA ACTION == "GENERATE", SIMPAN KE POSTGRESQL HISTORY & CATAT LOG
 		if filter.Action == "generate" && len(sawResults) > 0 {
 			queryInsert := 
 				"INSERT INTO saw_history (pic, score, rank, start_date, end_date, customer) VALUES ($1, $2, $3, $4, $5, $6)"
@@ -162,6 +158,9 @@ func GetReport(db *sql.DB) gin.HandlerFunc {
 					_, _ = stmt.Exec(res.Name, res.Score, res.Rank, sDate, eDate, cust)
 				}
 			}
+
+			// 📝 [LOG TRAIL] Catat aktivitas generate laporan kinerja
+			RecordLog(db, username, role, "GENERATE_REPORT", "Evaluation", "Men-generate dan menyimpan riwayat laporan kinerja SAW")
 		}
 
 		// 5. Susun Response Akhir ke React
