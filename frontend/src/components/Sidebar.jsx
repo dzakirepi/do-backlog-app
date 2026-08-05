@@ -28,8 +28,12 @@ const Sidebar = ({ isOpen }) => {
   const allowedMenus = allMenuItems.filter(menu => menu.role_id === userRole);
 
   const handleLogout = () => {
-    localStorage.clear();
-    navigate('/login');
+    localStorage.removeItem("role");
+    localStorage.removeItem("name");
+    localStorage.removeItem("username");
+    localStorage.removeItem("token"); 
+
+    window.location.href = "/login";
   };
 
   return (

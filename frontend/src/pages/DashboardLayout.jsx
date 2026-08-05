@@ -1,13 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar'; 
+import useAutoLogout from "../hooks/useAutoLogout";
 
 const DashboardLayout = () => {
+  // ⏳ Pemicu Auto Logout 20 Menit
+  useAutoLogout(20);
+  
   const [isCollapsed, setIsCollapsed] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   
   const currentName = localStorage.getItem('name') || 'User';
+
+  // 🎯 Map untuk Judul Halaman Dinamis
+  const pageTitles = {
+    '/dashboard': 'Dashboard Backlog',
+    '/master-data': 'Master Data Management',
+    '/users': 'User Management',
+    '/ide-saran': 'Ide & Saran Feedback',
+    '/report': 'Laporan Performance',
+    '/logs': 'System Log Trail'
+  };
+
+  const currentTitle = pageTitles[location.pathname] || 'System Monitoring';
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -16,11 +32,6 @@ const DashboardLayout = () => {
       navigate('/login', { replace: true });
     }
   }, [location.pathname, navigate]);
-
-  const currentToken = localStorage.getItem('token');
-  if (!currentToken) {
-    return null;
-  }
 
   return (
     <div className="h-screen w-screen bg-slate-50 font-sans antialiased flex text-slate-800 overflow-hidden">
@@ -31,11 +42,11 @@ const DashboardLayout = () => {
       {/* AREA KANAN */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-slate-50">
         
-        {/* 🛠️ HEADER ATAS - UKURAN SUDAH DIPERBESAR */}
-        <header className="h-20 bg-white border-b border-slate-200 px-14 flex items-center justify-between flex-shrink-0 shadow-sm z-10">
+        {/* 🛠️ HEADER ATAS */}
+        <header className="h-20 bg-white border-b border-slate-200 px-6 sm:px-14 flex items-center justify-between flex-shrink-0 shadow-sm z-10">
           <div className="flex items-center gap-5">
             
-            {/* Tombol Hamburger (Diperbesar ke w-7 h-7) */}
+            {/* Tombol Hamburger */}
             <button 
               onClick={() => setIsCollapsed(!isCollapsed)}
               type="button" 
@@ -46,18 +57,20 @@ const DashboardLayout = () => {
               </svg>
             </button>
             
-            {/* 🌟 JUDUL SISTEM (Dinaikkan ke text-lg sampai text-2xl font-black agar besar & gagah) */}
+            {/* 🌟 JUDUL SISTEM DINAMIS */}
             <div className="flex items-center">
               <span className="text-base sm:text-lg md:text-xl lg:text-2xl font-black text-slate-800 tracking-tight">
+                {currentTitle}
               </span>
             </div>
           </div>
 
-          {/* AREA PROFIL KANAN - UKURAN JUGA DIPERBESAR */}
+          {/* AREA PROFIL KANAN */}
           <div className="flex items-center gap-5">
             <div className="flex flex-col items-end hidden md:flex">
-              {/* Teks Nama (Dinaikkan ke text-sm md:text-base) */}
-              <span className="text-sm md:text-base font-black text-slate-900"> Halo, {currentName.charAt(0).toUpperCase() + currentName.slice(1)}! </span>
+              <span className="text-sm md:text-base font-black text-slate-900">
+                Halo, {currentName.charAt(0).toUpperCase() + currentName.slice(1)}!
+              </span>
               <span className="text-xs text-emerald-600 font-bold flex items-center gap-1.5 mt-0.5">
                 <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span> Active
               </span>
@@ -66,7 +79,7 @@ const DashboardLayout = () => {
             {/* Garis Pembatas Vertikal */}
             <div className="h-10 w-px bg-slate-200 hidden md:block"></div>
             
-            {/* Avatar Bulat/Kotak Profil (Diperbesar dari w-9 h-9 ke w-11 h-11) */}
+            {/* Avatar Profil */}
             <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center text-lg font-black shadow-md shadow-blue-600/20 uppercase">
               {currentName.charAt(0)}
             </div>
