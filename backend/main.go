@@ -78,7 +78,8 @@ func main() {
 	r.POST("/api/users/:id/status", controllers.ToggleUserStatus(db))
 	r.POST("/api/users/:id/password", controllers.ResetUserPassword(db))
 
-	r.GET("/api/report/performance", controllers.GetReport(db))
+	// Ubah dari "/api/report/performance" menjadi "/api/report"
+	r.GET("/api/report", controllers.GetReport(db))
 	r.POST("/api/login", controllers.LoginHandler(db))
 
 	r.GET("/api/logs", controllers.GetLogs(db))
