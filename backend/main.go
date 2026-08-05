@@ -81,9 +81,9 @@ func main() {
 	r.GET("/api/report/performance", controllers.GetReport(db))
 	r.POST("/api/login", controllers.LoginHandler(db))
 
-	// === LOGS ENDPOINTS ===
 	r.GET("/api/logs", controllers.GetLogs(db))
 	r.POST("/api/logs", controllers.CreateLogHandler(db))
+	r.DELETE("/api/logs", controllers.ClearLogsHandler(db))
 
 	err := r.Run(":2310")
 	if err != nil {

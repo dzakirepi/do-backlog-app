@@ -7,7 +7,7 @@ const LogTrail = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
-  // Mengambil langsung dari key localStorage yang diset di Login.jsx
+  // Mengambil data role dan username dari localStorage
   const role = localStorage.getItem('role') || 'programmer';
   const username = localStorage.getItem('name') || '';
 
@@ -18,25 +18,31 @@ const LogTrail = () => {
   const fetchLogs = async () => {
     try {
       const response = await fetch('http://localhost:2310/api/logs');
-      const data = await response.json();
-      if (Array.isArray(data)) {
-        setLogs(data);
-      } else if (data && Array.isArray(data.logs)) {
-        setLogs(data.logs);
+      const result = await response.json();
+      
+      // Mengambil array dari result.data sesuai return dari Go
+      if (result.success && Array.isArray(result.data)) {
+        setLogs(result.data);
+      } else if (Array.isArray(result)) {
+        setLogs(result);
       }
     } catch (error) {
       console.error("Gagal mengambil data log:", error);
     }
   };
 
-  const clearLogs = async () => {
-    if (window.confirm('Yakin ingin membersihkan seluruh catatan log di database?')) {
-      try {
-        setLogs([]);
-      } catch (error) {
-        console.error("Gagal membersihkan log:", error);
-      }
-    }
+  // Helper untuk format tampilan created_at ke format lokal yang rapi
+  const formatDate = (dateString) => {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return isNaN(date.getTime()) ? dateString : date.toLocaleString('id-ID', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
   };
 
   // Logika Filter
@@ -46,7 +52,7 @@ const LogTrail = () => {
       return false;
     }
 
-    // 2. Filter berdasarkan Aksi
+    // 2. Filter berdasarkan Action
     if (filterAction !== 'ALL' && log.action !== filterAction) {
       return false;
     }
@@ -56,9 +62,9 @@ const LogTrail = () => {
       return false;
     }
 
-    // 4. Filter berdasarkan Rentang Tanggal (Start Date & End Date)
+    // 4. Filter berdasarkan Rentang Tanggal (menggunakan created_at)
     if (startDate || endDate) {
-      const logDate = log.timestamp ? log.timestamp.split('T')[0].split(' ')[0] : '';
+      const logDate = log.created_at ? log.created_at.split('T')[0] : '';
       if (startDate && logDate < startDate) return false;
       if (endDate && logDate > endDate) return false;
     }
@@ -99,13 +105,13 @@ const LogTrail = () => {
 
         {/* BARIS 4 FILTER (Aksi, User, Start Date, End Date) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
-          {/* 1. Filter Aksi */}
+          {/* 1. Filter Action */}
           <select 
             value={filterAction} 
             onChange={(e) => setFilterAction(e.target.value)}
             className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            <option value="ALL">Semua Aksi</option>
+            <option value="ALL">Semua Action</option>
             <option value="LOGIN">LOGIN</option>
             <option value="LOGOUT">LOGOUT</option>
             <option value="CREATE">CREATE</option>
@@ -113,7 +119,7 @@ const LogTrail = () => {
             <option value="DELETE">DELETE</option>
           </select>
 
-          {/* 2. Filter User (Otomatis muncul jika role BUKAN programmer / yaitu superior) */}
+          {/* 2. Filter User (Otomatis muncul jika role BUKAN programmer) */}
           {role.toLowerCase() !== 'programmer' && (
             <select 
               value={filterUser} 
@@ -157,27 +163,26 @@ const LogTrail = () => {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase text-xs">
-                <th className="px-6 py-4">Waktu</th>
-                <th className="px-6 py-4">Pengguna</th>
-                <th className="px-6 py-4">Aksi</th>
-                <th className="px-6 py-4">Modul</th>
-                <th className="px-6 py-4">Detail Aktivitas</th>
+                <th className="px-6 py-4">User</th>
+                <th className="px-6 py-4">Role</th>
+                <th className="px-6 py-4">Action</th>
+                <th className="px-6 py-4">Module</th>
+                <th className="px-6 py-4">Details</th>
+                <th className="px-6 py-4">Date</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredLogs.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-8 text-center text-slate-400">
+                  <td colSpan="6" className="px-6 py-8 text-center text-slate-400">
                     Belum ada catatan aktivitas yang ditemukan.
                   </td>
                 </tr>
               ) : (
-                filteredLogs.map((log) => (
-                  <tr key={log.id || Math.random()} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-6 py-4 font-medium text-slate-600 whitespace-nowrap">{log.timestamp}</td>
-                    <td className="px-6 py-4 font-bold text-slate-800 whitespace-nowrap">
-                      {log.user} <span className="text-xs font-normal text-slate-400">({log.role})</span>
-                    </td>
+                filteredLogs.map((log, index) => (
+                  <tr key={log.id || index} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="px-6 py-4 font-bold text-slate-800 whitespace-nowrap">{log.user}</td>
+                    <td className="px-6 py-4 font-medium text-slate-500 whitespace-nowrap uppercase text-xs">{log.role}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2.5 py-1 text-xs font-black rounded-lg border ${getBadgeColor(log.action)}`}>
                         {log.action}
@@ -185,6 +190,7 @@ const LogTrail = () => {
                     </td>
                     <td className="px-6 py-4 font-semibold text-slate-700 whitespace-nowrap">{log.module}</td>
                     <td className="px-6 py-4 text-slate-600">{log.details}</td>
+                    <td className="px-6 py-4 font-medium text-slate-600 whitespace-nowrap">{formatDate(log.created_at)}</td>
                   </tr>
                 ))
               )}

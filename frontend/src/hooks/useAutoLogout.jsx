@@ -8,12 +8,35 @@ const useAutoLogout = (timeoutInMinutes = 20) => {
   // Konversi menit ke milidetik (20 menit = 1.200.000 ms)
   const TIMEOUT_MS = timeoutInMinutes * 60 * 1000;
 
-  const handleLogout = () => {
-    // 1. Bersihkan seluruh session
-    localStorage.clear();
+  const handleLogout = async () => {
+    // 1. Ambil identitas user dari localStorage SEBELUM dibersihkan
+    const username = localStorage.getItem("name") || localStorage.getItem("username") || "Unknown";
+    const role = localStorage.getItem("role") || "User";
 
-    // 2. Arahkan ke halaman login
-    navigate("/login", { replace: true });
+    try {
+      // 2. Kirim request catat log LOGOUT ke Backend Go
+      await fetch('http://localhost:2310/api/logs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          user: username,
+          role: role,
+          action: 'LOGOUT',
+          module: 'Authentication',
+          details: `User ${username} otomatis logout karena tidak ada aktivitas selama ${timeoutInMinutes} menit`
+        }),
+      });
+    } catch (error) {
+      console.error("Gagal mencatat log auto-logout:", error);
+    } finally {
+      // 3. Bersihkan seluruh session
+      localStorage.clear();
+
+      // 4. Arahkan ke halaman login
+      navigate("/login", { replace: true });
+    }
   };
 
   const resetTimer = () => {

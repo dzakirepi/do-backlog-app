@@ -16,8 +16,6 @@ const Sidebar = ({ isOpen }) => {
     { name: "Dashboard", icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6", path: "/dashboard", role_id: "programmer" },
     { name: "Data Master", icon: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z", path: "/master-data", role_id: "superior" },
     { name: "Data Master", icon: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z", path: "/master-data", role_id: "programmer" },
-    // { name: "Ide & Saran", icon: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z", path: "/ide-saran", role_id: "superior" },
-    // { name: "Ide & Saran", icon: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z", path: "/ide-saran", role_id: "programmer" },
     { name: "User Management", icon: "M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z", path: "/users", role_id: "superior" },
     { name: "User Management", icon: "M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z", path: "/users", role_id: "programmer" },
     { name: "Report", icon: "M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z", path: "/report", role_id: "superior" },
@@ -27,20 +25,45 @@ const Sidebar = ({ isOpen }) => {
 
   const allowedMenus = allMenuItems.filter(menu => menu.role_id === userRole);
 
-  const handleLogout = () => {
-    localStorage.removeItem("role");
-    localStorage.removeItem("name");
-    localStorage.removeItem("username");
-    localStorage.removeItem("token"); 
+  // FUNGSI LOGOUT DENGAN PENCATATAN AUDIT LOG
+  const handleLogout = async () => {
+    // 1. Ambil identitas user dari localStorage SEBELUM dibersihkan
+    const username = localStorage.getItem("name") || localStorage.getItem("username") || "Unknown";
+    const role = localStorage.getItem("role") || "User";
 
-    window.location.href = "/login";
+    try {
+      // 2. Kirim request catat LOGOUT ke Backend Go
+      await fetch('http://localhost:2310/api/logs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          user: username,
+          role: role,
+          action: 'LOGOUT',
+          module: 'Authentication',
+          details: `User ${username} telah keluar dari sistem`
+        }),
+      });
+    } catch (error) {
+      console.error("Gagal mencatat log logout:", error);
+    } finally {
+      // 3. Bersihkan localStorage & Arahkan ke Halaman Login
+      localStorage.removeItem("role");
+      localStorage.removeItem("name");
+      localStorage.removeItem("username");
+      localStorage.removeItem("token"); 
+
+      navigate("/login");
+    }
   };
 
   return (
     <aside 
       className={`fixed inset-y-0 left-0 z-30 bg-white text-slate-700 border-r border-slate-200 transition-all duration-300 transform lg:translate-x-0 lg:static lg:inset-auto ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
-      } ${isCollapsed ? 'w-20' : 'w-64'}`} // 👈 Lebar dinamis pas collapse (w-20 vs w-64)
+      } ${isCollapsed ? 'w-20' : 'w-64'}`}
     >
       {/* Header Logo & Sistem Title */}
       <div className={`h-16 flex items-center border-b border-slate-100 bg-white transition-all duration-300 ${
@@ -51,7 +74,7 @@ const Sidebar = ({ isOpen }) => {
           alt="DOIT Logo"  
           className="h-7 w-auto object-contain flex-shrink-0" 
         />
-        {!isCollapsed && ( // 👈 Sembunyikan teks sistem jika collapse aktif
+        {!isCollapsed && (
           <div className="ml-2.5 pl-2.5 border-l border-slate-300 py-1 origin-left transition-all duration-200">
             <span className="text-[11px] font-bold text-blue-600 tracking-tight block uppercase leading-none">
               Backlog System
@@ -77,7 +100,7 @@ const Sidebar = ({ isOpen }) => {
               key={`${menu.name}-${index}`}
               type="button"
               onClick={() => navigate(menu.path)}
-              title={isCollapsed ? menu.name : ""} // Tooltip pengingat saat disusutkan
+              title={isCollapsed ? menu.name : ""}
               className={`w-full flex items-center transition-all duration-150 group cursor-pointer ${
                 isCollapsed ? 'justify-center py-3 px-0' : 'gap-3 px-3 py-2 text-xs'
               } font-bold uppercase tracking-wider ${
@@ -101,9 +124,9 @@ const Sidebar = ({ isOpen }) => {
       {/* Footer Area: Collapse & Logout */}
       <div className="absolute bottom-0 inset-x-0 p-3 border-t border-slate-100 bg-slate-50/50 flex flex-col gap-1.5">
         
-        {/* Tombol Collapse (Pemicu Menyusut) */}
+        {/* Tombol Collapse */}
         <button
-          onClick={() => setIsCollapsed(!isCollapsed)} // 👈 Mengubah state true/false saat diklik
+          onClick={() => setIsCollapsed(!isCollapsed)}
           type="button"
           className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-white hover:bg-slate-100 text-slate-600 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all duration-200 border border-slate-200 shadow-sm cursor-pointer"
         >
@@ -116,7 +139,7 @@ const Sidebar = ({ isOpen }) => {
           {!isCollapsed && <span>Collapse</span>}
         </button>
 
-        {/* Tombol Logout / Keluar Sistem */}
+        {/* Tombol Logout */}
         <button
           onClick={handleLogout}
           type="button"
