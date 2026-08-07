@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+import { useReactToPrint } from 'react-to-print';
 import { 
   Trophy, 
   Users, 
@@ -8,7 +9,8 @@ import {
   Filter, 
   FileCheck, 
   RefreshCw,
-  BarChart3
+  BarChart3,
+  Printer 
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -25,6 +27,8 @@ const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'
 
 export default function Report() {
   const [loading, setLoading] = useState(false);
+  const reportRef = useRef();
+
   const [filter, setFilter] = useState({
     startDate: '',
     endDate: '',
@@ -62,7 +66,6 @@ export default function Report() {
         role: currentUser.role
       };
 
-      // Direct Request ke Port 2310 Backend Go
       const response = await axios.get('http://localhost:2310/api/report', { params });
 
       if (response.data?.status === 'success') {
@@ -93,6 +96,24 @@ export default function Report() {
     const { name, value } = e.target;
     setFilter(prev => ({ ...prev, [name]: value }));
   };
+
+  const handlePrintPDF = useReactToPrint({
+    contentRef: reportRef,
+    documentTitle: 'Laporan_Kinerja_Programmer',
+    pageStyle: `
+      @page { size: landscape; margin: 10mm; }
+      @media print {
+        body { 
+          -webkit-print-color-adjust: exact; 
+          print-color-adjust: exact;
+        }
+        /* Skala disesuaikan menjadi 0.9 agar semua elemen tidak ada yang terpotong di tepi */
+        html, body {
+          zoom: 0.9; 
+        }
+      }
+    `,
+  });
 
   const chartSawData = (reportData.sawResult || []).map(item => ({
     name: item.name || '-',
@@ -190,138 +211,152 @@ export default function Report() {
             <FileCheck className="w-4 h-4" />
             Generate & Simpan History
           </button>
+
+          <button 
+            onClick={handlePrintPDF}
+            className="flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium rounded-lg shadow-sm transition"
+          >
+            <Printer className="w-4 h-4" />
+            Print PDF
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Top Performer</p>
-            <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.bestProgrammer || '-'}</h3>
+      <div ref={reportRef} className="space-y-6 pt-2 print:p-2 print:bg-slate-50 print:w-full">
+        
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-4 print:gap-4 print:break-inside-avoid">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Top Performer</p>
+              <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.bestProgrammer || '-'}</h3>
+            </div>
+            <div className="p-3 bg-amber-100 text-amber-600 rounded-xl">
+              <Trophy className="w-6 h-6" />
+            </div>
           </div>
-          <div className="p-3 bg-amber-100 text-amber-600 rounded-xl">
-            <Trophy className="w-6 h-6" />
+
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Skor Tertinggi</p>
+              <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.topScore || 0}</h3>
+            </div>
+            <div className="p-3 bg-emerald-100 text-emerald-600 rounded-xl">
+              <Award className="w-6 h-6" />
+            </div>
+          </div>
+
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Rata-Rata Produktivitas</p>
+              <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.avgProductivity || 0}%</h3>
+            </div>
+            <div className="p-3 bg-blue-100 text-blue-600 rounded-xl">
+              <TrendingUp className="w-6 h-6" />
+            </div>
+          </div>
+
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Evaluasi</p>
+              <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.totalProgrammer || 0} Orang</h3>
+            </div>
+            <div className="p-3 bg-purple-100 text-purple-600 rounded-xl">
+              <Users className="w-6 h-6" />
+            </div>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Skor Tertinggi</p>
-            <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.topScore || 0}</h3>
-          </div>
-          <div className="p-3 bg-emerald-100 text-emerald-600 rounded-xl">
-            <Award className="w-6 h-6" />
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Rata-Rata Produktivitas</p>
-            <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.avgProductivity || 0}%</h3>
-          </div>
-          <div className="p-3 bg-blue-100 text-blue-600 rounded-xl">
-            <TrendingUp className="w-6 h-6" />
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Evaluasi</p>
-            <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.totalProgrammer || 0} Orang</h3>
-          </div>
-          <div className="p-3 bg-purple-100 text-purple-600 rounded-xl">
-            <Users className="w-6 h-6" />
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-          <div className="p-5 border-b border-slate-100">
-            <h2 className="text-base font-semibold text-slate-800">Hasil Pemeringkatan SAW</h2>
-          </div>
-
-          <div className="overflow-x-auto flex-1">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-xs">
-                  <th className="py-3 px-4 font-semibold text-center w-16">Rank</th>
-                  <th className="py-3 px-4 font-semibold">Nama Programmer</th>
-                  <th className="py-3 px-4 font-semibold text-center">Nilai Akhir (V)</th>
-                  <th className="py-3 px-4 font-semibold text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {(!reportData.sawResult || reportData.sawResult.length === 0) ? (
-                  <tr>
-                    <td colSpan="4" className="text-center py-8 text-slate-400">Tidak ada data untuk ditampilkan.</td>
-                  </tr>
-                ) : (
-                  reportData.sawResult.map((res) => (
-                    <tr key={res.name} className="hover:bg-slate-50/80 transition">
-                      <td className="py-3 px-4 text-center">
-                        {res.rank === 1 && <span className="inline-flex items-center justify-center w-7 h-7 bg-amber-100 text-amber-700 font-bold rounded-full text-xs">🥇 1</span>}
-                        {res.rank === 2 && <span className="inline-flex items-center justify-center w-7 h-7 bg-slate-200 text-slate-700 font-bold rounded-full text-xs">🥈 2</span>}
-                        {res.rank === 3 && <span className="inline-flex items-center justify-center w-7 h-7 bg-orange-100 text-orange-700 font-bold rounded-full text-xs">🥉 3</span>}
-                        {res.rank > 3 && <span className="font-semibold text-slate-500">{res.rank}</span>}
-                      </td>
-                      <td className="py-3 px-4 font-medium text-slate-800">{res.name}</td>
-                      <td className="py-3 px-4 text-center font-bold text-blue-600">{res.score}</td>
-                      <td className="py-3 px-4 text-center">
-                        {res.rank === 1 ? (
-                          <span className="px-2.5 py-1 text-xs bg-emerald-100 text-emerald-700 rounded-full font-medium">Sangat Baik</span>
-                        ) : res.rank <= 3 ? (
-                          <span className="px-2.5 py-1 text-xs bg-blue-100 text-blue-700 rounded-full font-medium">Baik</span>
-                        ) : (
-                          <span className="px-2.5 py-1 text-xs bg-slate-100 text-slate-600 rounded-full font-medium">Cukup</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-          <h2 className="text-base font-semibold text-slate-800 mb-4">Grafik Skor Kinerja</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-3 print:grid-cols-3 gap-6 print:gap-4 print:break-inside-avoid">
           
-          <div className="h-64 w-full">
+          <div className="lg:col-span-2 print:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div className="p-4 md:p-5 border-b border-slate-100">
+              <h2 className="text-base font-semibold text-slate-800">Hasil Pemeringkatan SAW</h2>
+            </div>
+
+            <div className="overflow-x-auto flex-1">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-xs">
+                    <th className="py-3 px-4 font-semibold text-center w-16">Rank</th>
+                    <th className="py-3 px-4 font-semibold">Nama Programmer</th>
+                    <th className="py-3 px-4 font-semibold text-center">Nilai Akhir (V)</th>
+                    <th className="py-3 px-4 font-semibold text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(!reportData.sawResult || reportData.sawResult.length === 0) ? (
+                    <tr>
+                      <td colSpan="4" className="text-center py-8 text-slate-400">Tidak ada data untuk ditampilkan.</td>
+                    </tr>
+                  ) : (
+                    reportData.sawResult.map((res) => (
+                      <tr key={res.name} className="hover:bg-slate-50/80 transition">
+                        <td className="py-3 px-4 text-center">
+                          {res.rank === 1 && <span className="inline-flex items-center justify-center w-7 h-7 bg-amber-100 text-amber-700 font-bold rounded-full text-xs">🥇 1</span>}
+                          {res.rank === 2 && <span className="inline-flex items-center justify-center w-7 h-7 bg-slate-200 text-slate-700 font-bold rounded-full text-xs">🥈 2</span>}
+                          {res.rank === 3 && <span className="inline-flex items-center justify-center w-7 h-7 bg-orange-100 text-orange-700 font-bold rounded-full text-xs">🥉 3</span>}
+                          {res.rank > 3 && <span className="font-semibold text-slate-500">{res.rank}</span>}
+                        </td>
+                        <td className="py-3 px-4 font-medium text-slate-800">{res.name}</td>
+                        <td className="py-3 px-4 text-center font-bold text-blue-600">{res.score}</td>
+                        <td className="py-3 px-4 text-center">
+                          {res.rank === 1 ? (
+                            <span className="px-2.5 py-1 text-xs bg-emerald-100 text-emerald-700 rounded-full font-medium">Sangat Baik</span>
+                          ) : res.rank <= 3 ? (
+                            <span className="px-2.5 py-1 text-xs bg-blue-100 text-blue-700 rounded-full font-medium">Baik</span>
+                          ) : (
+                            <span className="px-2.5 py-1 text-xs bg-slate-100 text-slate-600 rounded-full font-medium">Cukup</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-white p-4 md:p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <h2 className="text-base font-semibold text-slate-800 mb-4">Grafik Skor Kinerja</h2>
+            
+            <div className="h-56 md:h-64 w-full">
+              {/* Margin right diperbesar menjadi 25 agar batang kanan (repi, ressa) tidak mentok/terpotong */}
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartSawData} margin={{ top: 10, right: 25, left: -20, bottom: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11 }} angle={-25} textAnchor="end" />
+                  <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} />
+                  <Tooltip 
+                    formatter={(value) => [`Skor: ${value}`, 'Nilai SAW']}
+                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                  />
+                  <Bar dataKey="score" radius={[6, 6, 0, 0]}>
+                    {chartSawData.map((_, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white p-4 md:p-5 rounded-xl border border-slate-200 shadow-sm print:break-inside-avoid">
+          <h2 className="text-base font-semibold text-slate-800 mb-4">Distribusi Kompleksitas Backlog</h2>
+          <div className="h-40 md:h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartSawData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} angle={-25} textAnchor="end" />
-                <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} />
-                <Tooltip 
-                  formatter={(value) => [`Skor: ${value}`, 'Nilai SAW']}
-                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                />
-                <Bar dataKey="score" radius={[6, 6, 0, 0]}>
-                  {chartSawData.map((_, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Bar>
+              <BarChart data={complexityChartData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                <XAxis type="number" />
+                <YAxis dataKey="level" type="category" />
+                <Tooltip />
+                <Bar dataKey="count" fill="#3B82F6" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
-      </div>
 
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-800 mb-4">Distribusi Kompleksitas Backlog</h2>
-        <div className="h-48 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={complexityChartData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-              <XAxis type="number" />
-              <YAxis dataKey="level" type="category" />
-              <Tooltip />
-              <Bar dataKey="count" fill="#3B82F6" radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+      </div> 
     </div>
   );
 }
