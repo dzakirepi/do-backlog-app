@@ -8,9 +8,9 @@ import {
   Award, 
   Filter, 
   FileCheck, 
-  RefreshCw,
   BarChart3,
-  Printer 
+  Printer,
+  Sparkles // <-- Tambahkan icon Sparkles untuk pop-up
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -29,29 +29,61 @@ export default function Report() {
   const [loading, setLoading] = useState(false);
   const reportRef = useRef();
 
+  // State untuk Custom Pop-up (Toast)
+  const [toast, setToast] = useState({
+    show: false,
+    message: '',
+    type: 'success'
+  });
+
+  const getOneWeekAgo = () => {
+    const d = new Date();
+    d.setDate(d.getDate() - 7);
+    return d.toISOString().split('T')[0];
+  };
+
+  const getToday = () => {
+    const d = new Date();
+    return d.toISOString().split('T')[0];
+  };
+
   const [filter, setFilter] = useState({
-    startDate: '',
-    endDate: '',
-    customer: '',
+    startDate: getOneWeekAgo(),
+    endDate: getToday(),
     pic: ''
   });
 
+  const [usersList, setUsersList] = useState([]);
+  const [hasFetched, setHasFetched] = useState(false);
+
   const [reportData, setReportData] = useState({
-    summary: {
-      totalProgrammer: 0,
-      bestProgrammer: '-',
-      topScore: 0,
-      avgProductivity: 0
-    },
+    summary: { totalProgrammer: 0, bestProgrammer: '-', topScore: 0, avgProductivity: 0 },
     sawResult: [],
-    breakdown: {
-      complexity: { Low: 0, Mid: 0, High: 0 },
-      difficulty: { Low: 0, Mid: 0, High: 0 },
-      priority: { Low: 0, Mid: 0, High: 0 }
-    }
+    breakdown: { complexity: { Low: 0, Mid: 0, High: 0 }, difficulty: { Low: 0, Mid: 0, High: 0 }, priority: { Low: 0, Mid: 0, High: 0 } }
   });
 
-  const fetchReport = async (actionType = 'view') => {
+  const fetchUsers = async () => {
+    try {
+      const response = await axios.get('http://localhost:2310/api/users');
+      if (response.data) {
+        const dataUser = response.data.data || response.data;
+        if (Array.isArray(dataUser)) setUsersList(dataUser);
+      }
+    } catch (err) {
+      console.error('Gagal memuat list user:', err);
+    }
+  };
+
+  // Fungsi untuk menampilkan Custom Pop-up
+  const showToast = (message, type = 'success') => {
+    setToast({ show: true, message, type });
+    // Otomatis hilang setelah 3 detik
+    setTimeout(() => {
+      setToast({ show: false, message: '', type: 'success' });
+    }, 3000);
+  };
+
+  const handleSetReport = async () => {
     setLoading(true);
     try {
       const currentUser = JSON.parse(localStorage.getItem('user')) || { username: 'Admin', role: 'admin' };
@@ -59,9 +91,8 @@ export default function Report() {
       const params = {
         start_date: filter.startDate,
         end_date: filter.endDate,
-        customer: filter.customer,
         pic: filter.pic,
-        action: actionType,
+        action: 'generate', 
         username: currentUser.username,
         role: currentUser.role
       };
@@ -75,21 +106,20 @@ export default function Report() {
           sawResult: data.sawResult || [],
           breakdown: data.breakdown || { complexity: {}, difficulty: {}, priority: {} }
         });
-
-        if (actionType === 'generate') {
-          alert('Berhasil men-generate dan menyimpan Riwayat Laporan SAW!');
-        }
+        
+        setHasFetched(true);
+        showToast('Data Laporan Berhasil Di Generate');
       }
     } catch (err) {
       console.error('Gagal mengambil report data:', err);
-      alert('Terjadi kesalahan saat memuat data laporan.');
+      showToast('Gagal memproses laporan!', 'error');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchReport('view');
+    fetchUsers();
   }, []);
 
   const handleInputChange = (e) => {
@@ -100,33 +130,34 @@ export default function Report() {
   const handlePrintPDF = useReactToPrint({
     contentRef: reportRef,
     documentTitle: 'Laporan_Kinerja_Programmer',
-    pageStyle: `
-      @page { size: landscape; margin: 10mm; }
-      @media print {
-        body { 
-          -webkit-print-color-adjust: exact; 
-          print-color-adjust: exact;
-        }
-        /* Skala disesuaikan menjadi 0.9 agar semua elemen tidak ada yang terpotong di tepi */
-        html, body {
-          zoom: 0.9; 
-        }
-      }
-    `,
+    pageStyle: `@page { size: landscape; margin: 10mm; } @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } html, body { zoom: 0.9; } }`,
   });
 
-  const chartSawData = (reportData.sawResult || []).map(item => ({
-    name: item.name || '-',
-    score: item.score || 0
-  }));
-
-  const complexityChartData = Object.keys(reportData.breakdown?.complexity || {}).map(key => ({
-    level: key,
-    count: reportData.breakdown.complexity[key]
-  }));
+  const chartSawData = (reportData.sawResult || []).map(item => ({ name: item.name || '-', score: item.score || 0 }));
+  const complexityChartData = Object.keys(reportData.breakdown?.complexity || {}).map(key => ({ level: key, count: reportData.breakdown.complexity[key] }));
 
   return (
-    <div className="p-6 bg-slate-50 min-h-screen text-slate-800 space-y-6">
+    <div className="p-6 bg-slate-50 min-h-screen text-slate-800 space-y-6 relative">
+      
+      {/* --- CUSTOM POP-UP TOAST --- */}
+      {toast.show && (
+        <div className="fixed top-8 left-1/2 transform -translate-x-1/2 z-[100] transition-all duration-300 ease-in-out">
+          <div className="bg-white px-5 py-3.5 rounded-[20px] shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-slate-100 flex items-center gap-4">
+            <div className={`flex items-center justify-center w-11 h-11 rounded-2xl ${toast.type === 'success' ? 'bg-[#10B981]' : 'bg-rose-500'}`}>
+              {toast.type === 'success' ? (
+                <Sparkles className="w-5 h-5 text-amber-300" fill="currentColor" />
+              ) : (
+                <span className="text-white font-bold text-xl">!</span>
+              )}
+            </div>
+            <span className="text-slate-800 font-bold text-[15px] mr-2">
+              {toast.message}
+            </span>
+          </div>
+        </div>
+      )}
+      {/* --------------------------- */}
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
@@ -142,10 +173,10 @@ export default function Report() {
       <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div className="flex items-center gap-2 font-semibold text-slate-700 mb-4">
           <Filter className="w-4 h-4 text-blue-600" />
-          <span>Filter Laporan</span>
+          <span>Pengaturan Laporan</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">Tanggal Mulai</label>
             <input 
@@ -169,52 +200,42 @@ export default function Report() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Customer / Klien</label>
-            <input 
-              type="text" 
-              name="customer"
-              placeholder="Contoh: PT ABC"
-              value={filter.customer} 
-              onChange={handleInputChange}
-              className="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" 
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Nama PIC (Optional)</label>
-            <input 
-              type="text" 
+            <label className="block text-xs font-medium text-slate-600 mb-1">Nama PIC (Username)</label>
+            <select 
               name="pic"
-              placeholder="Cari spesifik nama..."
               value={filter.pic} 
               onChange={handleInputChange}
-              className="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" 
-            />
+              className="w-full text-sm border border-slate-300 rounded-lg p-2 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            >
+              <option value="">Semua PIC</option>
+              {usersList.map((u, idx) => {
+                const username = typeof u === 'string' ? u : (u.username || u.name);
+                return (
+                  <option key={idx} value={username}>{username}</option>
+                );
+              })}
+            </select>
           </div>
         </div>
 
         <div className="flex justify-end gap-3 mt-5 pt-4 border-t border-slate-100">
           <button 
-            onClick={() => fetchReport('view')}
+            onClick={handleSetReport}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg transition"
+            className="flex items-center gap-2 px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg shadow-sm transition disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            Tampilkan Preview
-          </button>
-
-          <button 
-            onClick={() => fetchReport('generate')}
-            disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg shadow-sm transition"
-          >
-            <FileCheck className="w-4 h-4" />
-            Generate & Simpan History
+            {loading ? (
+              <span className="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent text-white rounded-full"></span>
+            ) : (
+              <FileCheck className="w-4 h-4" />
+            )}
+            Set
           </button>
 
           <button 
             onClick={handlePrintPDF}
-            className="flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium rounded-lg shadow-sm transition"
+            disabled={!hasFetched || loading}
+            className={`flex items-center gap-2 px-5 py-2 text-white text-sm font-medium rounded-lg shadow-sm transition ${hasFetched && !loading ? 'bg-rose-600 hover:bg-rose-700' : 'bg-slate-300 cursor-not-allowed'}`}
           >
             <Printer className="w-4 h-4" />
             Print PDF
@@ -230,9 +251,7 @@ export default function Report() {
               <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Top Performer</p>
               <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.bestProgrammer || '-'}</h3>
             </div>
-            <div className="p-3 bg-amber-100 text-amber-600 rounded-xl">
-              <Trophy className="w-6 h-6" />
-            </div>
+            <div className="p-3 bg-amber-100 text-amber-600 rounded-xl"><Trophy className="w-6 h-6" /></div>
           </div>
 
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
@@ -240,9 +259,7 @@ export default function Report() {
               <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Skor Tertinggi</p>
               <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.topScore || 0}</h3>
             </div>
-            <div className="p-3 bg-emerald-100 text-emerald-600 rounded-xl">
-              <Award className="w-6 h-6" />
-            </div>
+            <div className="p-3 bg-emerald-100 text-emerald-600 rounded-xl"><Award className="w-6 h-6" /></div>
           </div>
 
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
@@ -250,9 +267,7 @@ export default function Report() {
               <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Rata-Rata Produktivitas</p>
               <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.avgProductivity || 0}%</h3>
             </div>
-            <div className="p-3 bg-blue-100 text-blue-600 rounded-xl">
-              <TrendingUp className="w-6 h-6" />
-            </div>
+            <div className="p-3 bg-blue-100 text-blue-600 rounded-xl"><TrendingUp className="w-6 h-6" /></div>
           </div>
 
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
@@ -260,9 +275,7 @@ export default function Report() {
               <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Evaluasi</p>
               <h3 className="text-xl font-bold text-slate-800 mt-1">{reportData.summary?.totalProgrammer || 0} Orang</h3>
             </div>
-            <div className="p-3 bg-purple-100 text-purple-600 rounded-xl">
-              <Users className="w-6 h-6" />
-            </div>
+            <div className="p-3 bg-purple-100 text-purple-600 rounded-xl"><Users className="w-6 h-6" /></div>
           </div>
         </div>
 
@@ -284,9 +297,17 @@ export default function Report() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {(!reportData.sawResult || reportData.sawResult.length === 0) ? (
+                  {!hasFetched ? (
                     <tr>
-                      <td colSpan="4" className="text-center py-8 text-slate-400">Tidak ada data untuk ditampilkan.</td>
+                      <td colSpan="4" className="text-center py-10">
+                        <div className="text-slate-400 font-medium text-sm">
+                          Silakan atur tanggal filter dan klik tombol <span className="font-bold text-slate-600">"Set"</span> untuk memuat data laporan.
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (!reportData.sawResult || reportData.sawResult.length === 0) ? (
+                    <tr>
+                      <td colSpan="4" className="text-center py-8 text-slate-400">Tidak ada data untuk ditampilkan pada rentang filter ini.</td>
                     </tr>
                   ) : (
                     reportData.sawResult.map((res) => (
@@ -319,8 +340,12 @@ export default function Report() {
           <div className="bg-white p-4 md:p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
             <h2 className="text-base font-semibold text-slate-800 mb-4">Grafik Skor Kinerja</h2>
             
-            <div className="h-56 md:h-64 w-full">
-              {/* Margin right diperbesar menjadi 25 agar batang kanan (repi, ressa) tidak mentok/terpotong */}
+            <div className="h-56 md:h-64 w-full relative">
+              {!hasFetched && (
+                 <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
+                    <p className="text-xs text-slate-400 font-medium">Belum ada data</p>
+                 </div>
+              )}
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartSawData} margin={{ top: 10, right: 25, left: -20, bottom: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -343,7 +368,12 @@ export default function Report() {
 
         <div className="bg-white p-4 md:p-5 rounded-xl border border-slate-200 shadow-sm print:break-inside-avoid">
           <h2 className="text-base font-semibold text-slate-800 mb-4">Distribusi Kompleksitas Backlog</h2>
-          <div className="h-40 md:h-48 w-full">
+          <div className="h-40 md:h-48 w-full relative">
+             {!hasFetched && (
+                 <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
+                    <p className="text-xs text-slate-400 font-medium">Belum ada data</p>
+                 </div>
+             )}
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={complexityChartData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} />

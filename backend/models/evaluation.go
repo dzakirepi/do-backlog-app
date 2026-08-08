@@ -24,7 +24,7 @@ type UserStats struct {
 	TotalDifficulty float64 `json:"total_difficulty"`
 	TotalPriority   float64 `json:"total_priority"`
 	TotalTimeliness float64 `json:"total_timeliness"`
-	BugsCount       float64 `json:"bugs_count"`
+	Workload        float64 `json:"workload"` // Disesuaikan dengan rumus baru (Jumlah Pekerjaan)
 }
 
 // Summary Metrics untuk Dashboard

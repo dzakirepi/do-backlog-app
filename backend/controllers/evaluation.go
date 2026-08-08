@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"sort"
+	"strings"
 	"time"
 
 	"do-backlog-app/models"
@@ -260,6 +261,8 @@ func GetReport(db *sql.DB) gin.HandlerFunc {
 // Fungsi Perhitungan SAW
 func calculatePerformanceSAW(backlogs []models.Backlog, kriteriaMap map[string]models.Kriteria) []models.SAWResult {
 	userStats := make(map[string]*models.UserStats)
+	// Map lokal untuk menghitung workload
+	workloadMap := make(map[string]float64)
 
 	for _, b := range backlogs {
 		if b.Pic == "" {
@@ -274,13 +277,15 @@ func calculatePerformanceSAW(backlogs []models.Backlog, kriteriaMap map[string]m
 			userStats[b.Pic].TotalComplexity += mapTextToScore(b.Complexity)
 			userStats[b.Pic].TotalDifficulty += mapTextToScore(b.Difficulty)
 			userStats[b.Pic].TotalPriority += mapTextToScore(b.Priority)
+
+			// --- LOGIKA BARU: Hitung Workload untuk Purpose Dev & Bugs ---
+			p := strings.ToLower(strings.TrimSpace(b.Purpose))
+			if p == "development" || p == "bugs" || p == "bug" {
+				workloadMap[b.Pic] += 1.0
+			}
 		}
 
 		userStats[b.Pic].TotalTimeliness += calculateTimelinessScore(b.Status, b.StartDate, b.EndDate, b.ActualFinishDate)
-
-		if b.Purpose == "bugs" || b.Purpose == "bug" {
-			userStats[b.Pic].BugsCount += 1.0
-		}
 	}
 
 	if len(userStats) == 0 {
@@ -290,8 +295,7 @@ func calculatePerformanceSAW(backlogs []models.Backlog, kriteriaMap map[string]m
 	type MatrixRow struct{ C1, C2, C3, C4, C5 float64 }
 	decisionMatrix := make(map[string]MatrixRow)
 
-	maxC1, maxC2, maxC3, maxC5 := 0.0, 0.0, 0.0, 0.0
-	minC4 := math.MaxFloat64
+	maxC1, maxC2, maxC3, maxC4, maxC5 := 0.0, 0.0, 0.0, 0.0, 0.0
 
 	for pic, s := range userStats {
 		count := float64(s.TaskCount)
@@ -302,48 +306,45 @@ func calculatePerformanceSAW(backlogs []models.Backlog, kriteriaMap map[string]m
 		avgC1 := s.TotalComplexity / count
 		avgC2 := s.TotalDifficulty / count
 		avgC3 := s.TotalPriority / count
-		avgC4 := s.BugsCount
 		avgC5 := s.TotalTimeliness / count
 
-		decisionMatrix[pic] = MatrixRow{C1: avgC1, C2: avgC2, C3: avgC3, C4: avgC4, C5: avgC5}
+		// Workload (C4)
+		workload := workloadMap[pic]
+
+		decisionMatrix[pic] = MatrixRow{C1: avgC1, C2: avgC2, C3: avgC3, C4: workload, C5: avgC5}
 
 		maxC1 = math.Max(maxC1, avgC1)
 		maxC2 = math.Max(maxC2, avgC2)
 		maxC3 = math.Max(maxC3, avgC3)
+		maxC4 = math.Max(maxC4, workload) // Cari nilai Max (Benefit)
 		maxC5 = math.Max(maxC5, avgC5)
-		minC4 = math.Min(minC4, avgC4)
 	}
 
-	if maxC1 == 0 {
-		maxC1 = 1.0
-	}
-	if maxC2 == 0 {
-		maxC2 = 1.0
-	}
-	if maxC3 == 0 {
-		maxC3 = 1.0
-	}
-	if maxC5 == 0 {
-		maxC5 = 1.0
-	}
-	if minC4 == math.MaxFloat64 {
-		minC4 = 0.0
-	}
-
+	// Normalisasi
 	var results []models.SAWResult
 	for pic, matrix := range decisionMatrix {
-		r1 := matrix.C1 / maxC1
-		r2 := matrix.C2 / maxC2
-		r3 := matrix.C3 / maxC3
-
-		r4 := 1.0
-		if matrix.C4 > 0 {
-			r4 = minC4 / matrix.C4
-		} else if minC4 == 0 && matrix.C4 == 0 {
-			r4 = 1.0
+		r1 := 1.0
+		if maxC1 > 0 {
+			r1 = matrix.C1 / maxC1
+		}
+		r2 := 1.0
+		if maxC2 > 0 {
+			r2 = matrix.C2 / maxC2
+		}
+		r3 := 1.0
+		if maxC3 > 0 {
+			r3 = matrix.C3 / maxC3
+		}
+		r5 := 1.0
+		if maxC5 > 0 {
+			r5 = matrix.C5 / maxC5
 		}
 
-		r5 := matrix.C5 / maxC5
+		// Normalisasi C4 (Benefit: Semakin banyak semakin baik)
+		r4 := 0.0
+		if maxC4 > 0 {
+			r4 = matrix.C4 / maxC4
+		}
 
 		w1 := kriteriaMap["C1"].Bobot
 		w2 := kriteriaMap["C2"].Bobot
