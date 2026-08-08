@@ -129,7 +129,7 @@ export default function Report() {
 
   const handlePrintPDF = useReactToPrint({
     contentRef: reportRef,
-    documentTitle: 'Laporan_Kinerja_Programmer',
+    documentTitle: 'Report Kinerja',
     pageStyle: `@page { size: landscape; margin: 10mm; } @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } html, body { zoom: 0.9; } }`,
   });
 
